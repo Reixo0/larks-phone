@@ -90,12 +90,6 @@ fn configuration() -> Result<Config> {
         board.split(|b| *b == 0).next() == Some(b"nubia,nx809j"),
         "unsupported board",
     )?;
-    let boot =
-        fs::read_to_string("/proc/bootconfig").map_err(|_| "boot configuration unavailable")?;
-    require(
-        boot.contains("androidboot.slot_suffix = \"_b\""),
-        "wrong slot",
-    )?;
     let v: Value = serde_json::from_slice(&protected(
         Path::new("/etc/nx809j-fingerprint/backend.json"),
         8192,
@@ -141,6 +135,9 @@ struct Contact {
      * contact as cleanly as a finish does. */
     released: bool,
     lifted: bool,
+    /* Premature touch+lift while the verify worker was still starting up
+     * (before UFW1 standby): respawn contact instead of aborting the worker. */
+    rearm: bool,
     suspended: bool,
     pending: Option<bool>,
 }
@@ -151,15 +148,22 @@ impl Contact {
             stopped: false,
             released: false,
             lifted: false,
+            rearm: false,
             suspended: false,
             pending: None,
         }
     }
-    fn record(&mut self, line: &str) -> Result<()> {
+    fn record(&mut self, line: &str, allow_rearm: bool) -> Result<()> {
         match line {
             "DFP1 waiting" if self.state == CState::Starting => self.state = CState::Waiting,
             "DFP1 down 1" if self.state == CState::Waiting && !self.suspended => {
                 self.state = CState::Down
+            }
+            "DFP1 lost 1" if allow_rearm && self.state == CState::Down => {
+                self.state = CState::Starting;
+                self.rearm = true;
+                self.stopped = true;
+                self.lifted = true;
             }
             "DFP1 ready 1" if self.state == CState::Presenting => self.state = CState::Ready,
             "DFP1 stopped 1 0" if self.state == CState::Finishing && !self.stopped => {
@@ -668,17 +672,27 @@ impl Bridge {
                 let line =
                     std::str::from_utf8(&bytes[..pos]).map_err(|_| "invalid child record")?;
                 if index == 0 {
-                    self.c.record(line)?;
+                    let allow_rearm =
+                        self.operation == "verify" && self.n.state == NState::Starting;
+                    self.c.record(line, allow_rearm)?;
                 } else {
                     self.n.record(line)?;
                 }
             }
         }
         require(!STOP.load(Ordering::Relaxed), "cancelled")?;
+        let mut respawn_contact = false;
         if let Some(p) = self.contact.as_mut() {
             if p.joined()? {
-                self.c.complete(p.status.unwrap())?;
+                if self.c.rearm {
+                    respawn_contact = true;
+                } else {
+                    self.c.complete(p.status.unwrap())?;
+                }
             }
+        }
+        if respawn_contact {
+            self.start_contact()?;
         }
         if let Some(p) = self.native.as_mut() {
             if p.joined()? {
@@ -953,15 +967,15 @@ mod tests {
     #[test]
     fn contact_requires_clean_withdrawal() {
         let mut c = Contact::new();
-        assert!(c.record("DFP1 ready 1").is_err());
-        c.record("DFP1 waiting").unwrap();
-        c.record("DFP1 down 1").unwrap();
+        assert!(c.record("DFP1 ready 1", false).is_err());
+        c.record("DFP1 waiting", false).unwrap();
+        c.record("DFP1 down 1", false).unwrap();
         c.state = CState::Presenting;
-        c.record("DFP1 ready 1").unwrap();
-        assert!(c.record("DFP1 lost 1").is_err());
+        c.record("DFP1 ready 1", false).unwrap();
+        assert!(c.record("DFP1 lost 1", false).is_err());
         c.state = CState::Finishing;
         assert!(c.complete(true).is_err());
-        c.record("DFP1 stopped 1 0").unwrap();
+        c.record("DFP1 stopped 1 0", false).unwrap();
         assert!(c.complete(false).is_err());
         c.complete(true).unwrap();
     }

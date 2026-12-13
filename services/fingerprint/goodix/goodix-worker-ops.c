@@ -363,7 +363,9 @@ int goodix_worker_operate(struct goodix_worker *w, const char *operation, uint32
             ret = add_image(w, first_image, &remaining, &id);
             first_image = false;
             if (!ret) code = 0;
-            else if (ret == 1013 || ret == 1014 || ret == 1047 || ret == 1112) ret = 0; /* Quality or duplicate area: retry. */
+            else if (ret == 1008 || ret == 1009 || ret == 1012 || ret == 1013 || ret == 1014 ||
+                     ret == 1046 || ret == 1047 || ret == 1048 || ret == 1066 || ret == 1112 ||
+                     ret == 1141 || ret == 1180 || ret == 5003 || ret == 5004) ret = 0; /* Quality, motion blur, or duplicate/partial area: retry. */
         } else if (!ret) ret = compare(w, &id, &code, finish);
         if (ret || remaining > last_remaining) { if (!ret) ret = -EPROTO; break; }
         if (enroll && !code && !w->total) w->total = remaining + 1;

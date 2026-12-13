@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/xattr.h>
 #include <unistd.h>
 #undef MSGV
 #undef MSGD
@@ -45,6 +46,16 @@ static int private_dir(int root,const char *name,int create)
     if(fd>=0 && create && fsync(root)){int e=errno;close(fd);errno=e;return -1;}
     return fd;
 }
+static int copy_selinux_label(int primary,int fallback,int to)
+{
+    char label[256];
+    ssize_t n=primary>=0?fgetxattr(primary,"security.selinux",label,sizeof(label)):-1;
+    if(n<=0 && fallback>=0 && fallback!=primary)
+        n=fgetxattr(fallback,"security.selinux",label,sizeof(label));
+    if(n<0)return (errno==ENODATA || errno==ENOTSUP || errno==EOPNOTSUPP)?0:-1;
+    if(!n)return 0;
+    return fsetxattr(to,"security.selinux",label,(size_t)n,0);
+}
 static int canonical_dir(int root,const char *name,int create)
 {
     struct stat parent;
@@ -54,9 +65,9 @@ static int canonical_dir(int root,const char *name,int create)
     int fd=openat(root,name,O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW);struct stat st;
     if(fd>=0 && (fstat(fd,&st) || (st.st_uid!=parent.st_uid && st.st_uid!=geteuid()) || (st.st_mode&0002))){close(fd);errno=EACCES;return -1;}
     if(fd>=0 && create){
-        /* Newly created directories retain the canonical parent's owner,
-         * allowing the stock secure-storage service to read them later. */
-        if((created && fchown(fd,parent.st_uid,parent.st_gid)) || fsync(root)){
+        /* Newly created directories retain the canonical parent's owner and
+         * SELinux label, allowing the stock secure-storage service to read them later. */
+        if((created && (fchown(fd,parent.st_uid,parent.st_gid) || copy_selinux_label(root,-1,fd))) || fsync(root)){
             int e=errno;close(fd);errno=e;return -1;}
     }
     return fd;
@@ -126,7 +137,8 @@ static int replace(int dir,const char *file,int previous,const void *data,size_t
         struct stat owner;
         int inherited=previous>=0?previous:dir;
         if(fstat(inherited,&owner) || fchown(fd,owner.st_uid,owner.st_gid) ||
-            fchmod(fd,previous>=0?(owner.st_mode&0777):0600))ret=-1;
+            fchmod(fd,previous>=0?(owner.st_mode&0777):0600) ||
+            copy_selinux_label(previous,dir,fd))ret=-1;
     }
     if(!ret)ret=fsync(fd);
     int e=errno;

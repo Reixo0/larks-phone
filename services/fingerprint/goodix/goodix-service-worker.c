@@ -265,6 +265,7 @@ static bool warm_present(void)
 static int worker_passive(void)
 {
     if (identity()) return 1;
+    if (warm_present()) return 0;
     int fd=open("/dev/goodix_fp",O_RDWR|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK);
     struct stat node;struct goodix_fp_state state;
     int ret=fd<0;
