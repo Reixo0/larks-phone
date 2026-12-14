@@ -55,7 +55,6 @@ CODE=r'''
 from pathlib import Path
 import io,json,os,shutil,subprocess,sys,tarfile,tempfile
 assert 'nubia,nx809j' in Path('/proc/device-tree/compatible').read_text()
-assert 'androidboot.slot_suffix = "_b"' in Path('/proc/bootconfig').read_text()
 digests=json.loads(sys.argv[1])
 def folder(path,mode):
     path.mkdir(mode=mode,parents=True,exist_ok=True);os.chown(path,0,0);path.chmod(mode)

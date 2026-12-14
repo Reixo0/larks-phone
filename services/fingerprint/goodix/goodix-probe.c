@@ -151,6 +151,15 @@ static int identify(struct qcomtee_object *root,struct qcomtee_object *app)
     /* SensorDetector::detectSensor: the last 16 bytes are gf_sensor_info.
      * Do not guess its fields until the hardware response is established.
      */
+    /* The service worker initialises the sensor (1002/0 with local time)
+     * before detection; without it the TA answers detect with 1004. */
+    uint32_t init[10]={0,1002,0};
+    time_t now=time(NULL);
+    struct tm date;
+    if (now==(time_t)-1 || !localtime_r(&now,&date)) return 1;
+    uint64_t seconds=(uint64_t)(now+date.tm_gmtoff/3600*3600);
+    memcpy((uint8_t *)init+0x20,&seconds,8);
+    if (command(root,app,init,sizeof(init))) return 1;
     uint32_t packet[0x30/4]={0,1002,1};
     if (command(root,app,packet,sizeof(packet))) return 1;
     printf("Goodix sensor_info=%08x %08x %08x %08x\n",

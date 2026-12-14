@@ -32,14 +32,10 @@ static bool identity(void)
     if (fd < 0) return false;
     ssize_t n = read(fd, text, sizeof(text) - 1);
     close(fd);
-    if (n <= 0 || strcmp(text, "nubia,nx809j")) return false;
-    static char boot[16384];
-    FILE *bootconfig = fopen("/proc/bootconfig", "r");
-    if (!bootconfig) return false;
-    size_t size = fread(boot, 1, sizeof(boot) - 1, bootconfig);
-    boot[size] = 0;
-    fclose(bootconfig);
-    return strstr(boot, "androidboot.slot_suffix = \"_b\"") != NULL;
+    /* Board only: this phone boots Linux through Canoe's ABL copy into
+     * Mu-Silicium and systemd-boot, so there is no Android bootconfig and
+     * no slot to check. */
+    return n > 0 && !strcmp(text, "nubia,nx809j");
 }
 
 /* The TCM touchscreen, its current slots read in: a finger already held when
