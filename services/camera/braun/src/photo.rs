@@ -440,6 +440,16 @@ pub fn develop(
         merged.as_secs_f32(),
         started.elapsed().as_secs_f32()
     );
+    eprintln!(
+        "braun: {} white balance: grey r/g {:.3} b/g {:.3}, {:.3} off the locus; light {:.0} K, shown as {:.0} K; gain {:.1}x",
+        camera.name,
+        rendering.seen[0],
+        rendering.seen[1],
+        rendering.seen[2],
+        rendering.light,
+        rendering.ct,
+        rendering.gain
+    );
     Ok(())
 }
 

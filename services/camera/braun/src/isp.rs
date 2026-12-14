@@ -39,12 +39,19 @@ const CLIP_RAMP: f32 = 120.0;
 /// the second. A saturated colour that clips (a lit blue wall) keeps it.
 const NEUTRAL_FROM: f32 = 0.2;
 const NEUTRAL_TO: f32 = 0.4;
-/// Lens shading is undone fully, as the RedMagic does in a dim room, until
-/// the scene is too dark for the sensor and digital gain takes over; then
-/// less, to `SHADING_DIM` of its strength (as a power of the gains) at the
-/// most digital gain, so the corners do not show the noise the gains lift:
-/// the stock tuning dims it in low light to 0.6 and then 0.2.
+/// Lens shading and the colour matrix are applied fully up to `DARK_FROM`
+/// of total gain (analogue times digital); past it, as the scene darkens to
+/// `DARK_TO`, they fade: shading to `SHADING_DIM` of its strength (as a power
+/// of the gains), the matrix to `CCM_DIM` of its distance from identity, so
+/// neither lifts the noise of a dark frame. The stock tuning does the same:
+/// it dims shading in low light to 0.6 and then 0.2, and swaps to a mild
+/// low-light matrix (diagonal about 1.35 against 1.7 to 2.2), but only in
+/// very dark scenes: the matrix keeps 70% here, as a lamp-lit room on the
+/// ultrawide already reaches most of `DARK_TO`.
 const SHADING_DIM: f32 = 0.4;
+const CCM_DIM: f32 = 0.7;
+const DARK_FROM: f32 = 4.0;
+const DARK_TO: f32 = 128.0;
 /// The preview is at most about this wide, in source cells.
 const PREVIEW_CELLS: usize = 1024;
 /// The most digital gain auto exposure adds once time and analogue gain
@@ -109,6 +116,11 @@ pub struct Rendering {
     /// The light the gains and matrix are for: `light`, or for a warm
     /// light, `light` moved toward `SHOWN_CT`, so it stays a little warm.
     pub ct: f32,
+    /// The grey white balance last measured, red over green and blue over
+    /// green, before it was moved onto the locus, and how far it moved.
+    pub seen: [f32; 3],
+    /// The total gain, analogue times digital, the colour was set for.
+    pub gain: f32,
     /// Lens shading gains for `light` at the exposure's digital gain, red,
     /// green and blue, on the grid of `Shading`.
     pub shading: [[f32; 3]; SHADING_NODES],
@@ -122,6 +134,8 @@ impl Rendering {
             ccm: look(ccm_at(colour, ct)),
             light: ct,
             ct,
+            seen: [0.0; 3],
+            gain: 1.0,
             shading: shading_at(colour, ct, 1.0),
         }
     }
@@ -130,7 +144,7 @@ impl Rendering {
 /// The lens shading gains of `colour` under a light of `light` kelvin at
 /// digital gain `digital`: the tuned maps interpolated in mired, dimmed as
 /// digital gain rises.
-fn shading_at(colour: &Colour, light: f32, digital: f32) -> [[f32; 3]; SHADING_NODES] {
+fn shading_at(colour: &Colour, light: f32, gain: f32) -> [[f32; 3]; SHADING_NODES] {
     let maps = &colour.shading;
     if maps.is_empty() {
         return [[1.0; 3]; SHADING_NODES];
@@ -148,14 +162,28 @@ fn shading_at(colour: &Colour, light: f32, digital: f32) -> [[f32; 3]; SHADING_N
     } else {
         ((1e6 / light - 1e6 / a.ct) / (1e6 / b.ct - 1e6 / a.ct)).clamp(0.0, 1.0)
     };
-    let dim = (digital.ln() / MAX_DIGITAL.ln()).clamp(0.0, 1.0);
-    let strength = 1.0 - (1.0 - SHADING_DIM) * dim;
+    let strength = 1.0 - (1.0 - SHADING_DIM) * dark(gain);
     std::array::from_fn(|node| {
         std::array::from_fn(|channel| {
             let gain =
                 a.gains[channel][node] + (b.gains[channel][node] - a.gains[channel][node]) * t;
             gain.powf(strength)
         })
+    })
+}
+
+/// How dark the scene is for noise, 0 up to `DARK_FROM` of total gain, 1 at
+/// `DARK_TO`, in stops between.
+fn dark(gain: f32) -> f32 {
+    ((gain / DARK_FROM).ln() / (DARK_TO / DARK_FROM).ln()).clamp(0.0, 1.0)
+}
+
+/// `ccm` moved toward identity as the scene darkens: rows still sum to one.
+fn soften(ccm: [f32; 9], gain: f32) -> [f32; 9] {
+    let keep = 1.0 - (1.0 - CCM_DIM) * dark(gain);
+    std::array::from_fn(|index| {
+        let identity = if index % 4 == 0 { 1.0 } else { 0.0 };
+        identity + (ccm[index] - identity) * keep
     })
 }
 
@@ -568,8 +596,9 @@ pub fn meter(stats: &Stats, current: Exposure, camera: &Camera) -> Option<Exposu
 
 /// Moves `rendering` toward the white balance `stats` show.
 /// Also sets the lens shading for that light at digital gain `digital`.
-pub fn balance(stats: &Stats, rendering: &mut Rendering, colour: &Colour, digital: f32) {
-    rendering.shading = shading_at(colour, rendering.light, digital);
+pub fn balance(stats: &Stats, rendering: &mut Rendering, colour: &Colour, gain: f32) {
+    rendering.gain = gain;
+    rendering.shading = shading_at(colour, rendering.light, gain);
     let mut sum = [0f64; 3];
     for (zone, &count) in stats.zones.iter().zip(&stats.counts) {
         if count == 0 {
@@ -607,13 +636,15 @@ pub fn balance(stats: &Stats, rendering: &mut Rendering, colour: &Colour, digita
         }
         return;
     }
-    let light = project(colour, &mut rg, &mut bg).0;
+    let seen = [rg, bg];
+    let (light, off) = project(colour, &mut rg, &mut bg);
+    rendering.seen = [seen[0], seen[1], off];
     let mired = 1e6 / rendering.light;
     rendering.light = 1e6 / (mired + (1e6 / light - mired) * AWB_SPEED);
     rendering.ct = shown_ct(rendering.light);
     let (rg, bg) = locus_at(colour, rendering.ct);
     rendering.wb = [1.0 / rg, 1.0, 1.0 / bg];
-    rendering.ccm = look(ccm_at(colour, rendering.ct));
+    rendering.ccm = look(soften(ccm_at(colour, rendering.ct), gain));
 }
 
 /// The light a scene lit by `light` kelvin is shown as: itself when it is

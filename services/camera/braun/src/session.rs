@@ -341,7 +341,7 @@ impl Session {
                     .map_err(failed)?;
                 since_exposure = 0;
             }
-            isp::balance(&stats, &mut rendering, &camera.colour, exposure.digital);
+            isp::balance(&stats, &mut rendering, &camera.colour, exposure.gain * exposure.digital);
             if let Some(active) = &mut sweep
                 && step_sweep(active, &preview, &device, &mut focus).map_err(failed)?
             {
