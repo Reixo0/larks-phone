@@ -1,9 +1,9 @@
 [Unit]
 Description=Current Moto compositor Wayland socket gate for fprintd
-Requisite=denial-moto70.service
-After=denial-moto70.service
+Requisite=larks-moto70.service
+After=larks-moto70.service
 Before=fprintd.service
-PartOf=denial-moto70.service
+PartOf=larks-moto70.service
 
 [Service]
 Type=oneshot

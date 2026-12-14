@@ -12,7 +12,7 @@ import subprocess
 
 SOURCE = Path(__file__).resolve().parent
 WORKSPACE = SOURCE.parents[3]
-CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "phonewave"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "larksphone"
 PINS = {
     "quic-teec": ("https://github.com/qualcomm/quic-teec.git",
                   "736419e25a2036aac3292a10a93e394a90750ca3"),
@@ -71,7 +71,7 @@ def dependency(directory, name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--firmware", type=Path, default=Path(os.environ.get("PHONEWAVE_VAULT", str(WORKSPACE / "device-vault"))) / "nx809j/firmware/vendor-firmware_mnt/image")
+    parser.add_argument("--firmware", type=Path, default=Path(os.environ.get("LARKSPHONE_VAULT", str(WORKSPACE / "device-vault"))) / "nx809j/firmware/vendor-firmware_mnt/image")
     parser.add_argument("--output", type=Path, default=CACHE / "nx809j/fingerprint")
     parser.add_argument("--dependencies", type=Path, default=CACHE / "src")
     parser.add_argument("--kernel", type=Path, default=WORKSPACE / "linux-perpetua")
@@ -81,7 +81,7 @@ def main():
     args = parser.parse_args()
     # Never permit generated outputs to replace the acquired firmware inputs.
     output = args.output.resolve()
-    vault = Path(os.environ.get("PHONEWAVE_VAULT", str(WORKSPACE / "device-vault"))).resolve()
+    vault = Path(os.environ.get("LARKSPHONE_VAULT", str(WORKSPACE / "device-vault"))).resolve()
     if output.is_relative_to(vault) or output.is_relative_to(args.firmware.resolve()):
         raise ValueError("Outputs must be outside the vault and firmware inputs")
     output.mkdir(parents=True, exist_ok=True, mode=0o700)

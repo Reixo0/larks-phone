@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /* Unit fixture uses pipes and stub protocol calls, never a Wayland server. */
 #define main presentation_worker_main
-#include "denial-presentation.c"
+#include "larks-presentation.c"
 #undef main
 #include <assert.h>
 static unsigned presented, withdrawn;
@@ -12,8 +12,8 @@ uint32_t __wrap_wl_proxy_get_version(struct wl_proxy *proxy) {
 struct wl_proxy *__wrap_wl_proxy_marshal_flags(struct wl_proxy *proxy, uint32_t opcode,
         const struct wl_interface *interface, uint32_t version, uint32_t flags, ...) {
     (void)proxy; (void)interface; (void)version; (void)flags;
-    if (opcode == DENIAL_FINGERPRINT_SESSION_V1_PRESENT) presented++;
-    if (opcode == DENIAL_FINGERPRINT_SESSION_V1_WITHDRAW) withdrawn++;
+    if (opcode == LARKS_FINGERPRINT_SESSION_V1_PRESENT) presented++;
+    if (opcode == LARKS_FINGERPRINT_SESSION_V1_WITHDRAW) withdrawn++;
     return NULL;
 }
 static void event(int fd, unsigned code) {
@@ -25,7 +25,7 @@ int main(void) {
     int input[2];
     assert(pipe(input) == 0);
     inputs[1] = input[0];
-    session = (struct denial_fingerprint_session_v1 *)(uintptr_t)1;
+    session = (struct larks_fingerprint_session_v1 *)(uintptr_t)1;
     bool finish_requested = false;
     assert(control_command("suspend", &finish_requested) == 0 && suspended);
     event(input[1], 707);

@@ -1,16 +1,16 @@
-# Phonewave
+# LarksPhone
 
 Userspace companion to [linux-perpetua](https://github.com/denialwm/linux-perpetua).
-It holds the services and per-device configuration that let Denial drive
+It holds the services and per-device configuration that let Larks drive
 phone and tablet hardware. The kernel tree stays kernel-only; whatever a device
 needs in userspace lives here.
 
 Named after Future Gadget #8 from Steins;Gate, a microwave wired to a phone.
 
 <p align="center">
-  <img src=".github/phonewave.webp" width="640" alt="Synthia, chin in her hands, watching a banana turn into a green gel banana">
+  <img src=".github/larksphone.webp" width="640" alt="Synthia, chin in her hands, watching a banana turn into a green gel banana">
   <br>
-  <em>Phonewave with Synthia.</em>
+  <em>LarksPhone with Synthia.</em>
 </p>
 
 ## Layout
@@ -22,7 +22,7 @@ Named after Future Gadget #8 from Steins;Gate, a microwave wired to a phone.
 | `devices/<codename>/rootfs/` | Files installed on that device, at the same path. `rootfs/usr/lib/udev/rules.d/x.rules` installs to `/usr/lib/udev/rules.d/x.rules`. |
 | `devices/<codename>/boot/` | Packs a linux-perpetua release into the device's boot images, and the init_boot sources. |
 | `devices/<codename>/packaging/` | Pacman packages for the device, where it has them. |
-| `devices/<codename>/tools/` | Host scripts: install a kernel release, reboot checks, Denial deployment. They reach the device as `ssh <codename>`. |
+| `devices/<codename>/tools/` | Host scripts: install a kernel release, reboot checks, Larks deployment. They reach the device as `ssh <codename>`. |
 | `services/<capability>/<name>/` | Daemons and drivers for one hardware capability: haptics, fingerprint, clock. Each is a self-contained project. |
 
 Programs go under `services/`; the configuration that ties them to one device
@@ -31,8 +31,8 @@ lives in `services/haptics/hapticd/`. The udev rule that hands the Ace 3's
 PM8550B actuator to hapticd names a chip, so it lives in
 `devices/aston/rootfs/usr/lib/udev/rules.d/`.
 
-Apps and their libraries are not part of Phonewave; they live in
-[denial-apps](https://github.com/denialwm/denial-apps).
+Apps and their libraries are not part of LarksPhone; they live in
+[larks-apps](https://github.com/Reixo0/larks-apps).
 
 ## Devices
 
@@ -57,7 +57,7 @@ Apps and their libraries are not part of Phonewave; they live in
 | modem | [`qmi-tools`](services/modem/qmi-tools) | Small QMI clients for cellular bring-up | `aston` |
 | audio | [`callaudio`](services/audio/callaudio) | Puts the sound card on its voice call profile while the modem has a call; call volume and mute | any with a `Voice Call` UCM verb |
 | audio | [`voicegen`](services/audio/voicegen) | Builds a voice call profile for the kernel from the stock ACDB, on the workstation | Qualcomm AudioReach |
-| screen | [`screen-record`](services/screen/screen-record) | Records the screen through Denial, scaled on the GPU, to H.264 video | any running Denial |
+| screen | [`screen-record`](services/screen/screen-record) | Records the screen through Larks, scaled on the GPU, to H.264 video | any running Larks |
 | power | [`ledger`](services/power/ledger) | Books where the battery goes: energy and hardware use per screen state, hour and build | any with a battery |
 
 ## Install
@@ -78,7 +78,7 @@ Each other service builds from its own directory; see each README.
 
 Stock firmware, partition backups, firmware blobs and the boot images a
 release is packed on are not public. The scripts read them from
-`$PHONEWAVE_VAULT/<codename>` (default `/mnt/development/denial-os/device-vault`).
+`$LARKSPHONE_VAULT/<codename>` (default `/mnt/development/larks-os/device-vault`).
 
 hapticd is a `git subtree`; pull updates with
 `--prefix=services/haptics/hapticd`.
@@ -88,3 +88,7 @@ hapticd is a `git subtree`; pull updates with
 MIT. See [LICENSE](LICENSE). Most of the fingerprint drivers keep their
 upstream licenses (LGPL-2.1-or-later or GPL-2.0-only); see
 [services/fingerprint](services/fingerprint/README.md#licenses).
+
+## Origin
+
+LarksPhone started as a fork of [Phonewave](https://github.com/denialwm/phonewave) and keeps its MIT licence (see LICENSE).

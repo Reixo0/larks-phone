@@ -40,7 +40,7 @@ make check
 sudo make install
 ```
 
-`make install-device` at the top of Phonewave installs it on every device.
+`make install-device` at the top of LarksPhone installs it on every device.
 Each device enables it in its rootfs with the link
 `usr/lib/systemd/system/swap.target.wants/zram-swap.service ->
 ../zram-swap.service`; elsewhere:

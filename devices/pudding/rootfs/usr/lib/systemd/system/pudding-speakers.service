@@ -4,5 +4,5 @@ After=alsa-restore.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/phonewave/pudding-speakers
+ExecStart=/usr/lib/larksphone/pudding-speakers
 RemainAfterExit=yes

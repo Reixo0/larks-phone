@@ -45,8 +45,8 @@ boot costs no retry. `slot-success running` prints the running slot.
 ```sh
 # Linux boots from slot b; slot a keeps Android and is never marked.
 slot=b
-# A boot counts once Denial and SSH run and the system is up a minute.
-units=denial.service sshd.service
+# A boot counts once Larks and SSH run and the system is up a minute.
+units=larks.service sshd.service
 settle=60
 ```
 
@@ -73,7 +73,7 @@ configuration exists.
 
 ## Devices
 
-Each Phonewave device carries its configuration: pudding in
+Each LarksPhone device carries its configuration: pudding in
 `devices/pudding/rootfs/etc/slot-success.conf`, roadstr in its
 moto70-mainline package, which depends on the slot-success package.
 

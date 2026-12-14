@@ -38,7 +38,7 @@ growth with the state:
 
 Each line names the kernel release and the builds listed in
 `/etc/ledger/tags`: one path per line, named by the link's target or the
-file's first line. A device's rootfs carries its own, for example its Denial
+file's first line. A device's rootfs carries its own, for example its Larks
 `current` link.
 
 ## Files

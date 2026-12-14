@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix="goodix-gatekeeper-test-") as directory:
     ], check=True)
     subprocess.run([str(binary)], check=True)
 
-    dependencies = Path(os.environ.get("PHONEWAVE_DEPENDENCIES", str(Path.home() / ".cache/phonewave/src")))
+    dependencies = Path(os.environ.get("LARKSPHONE_DEPENDENCIES", str(Path.home() / ".cache/larksphone/src")))
     worker_test = Path(directory) / "test-gatekeeper-worker"
     subprocess.run([
         os.environ.get("CC", "cc"), "-std=gnu11", "-Wall", "-Wextra", "-Werror",

@@ -86,9 +86,9 @@ def main():
     parser.add_argument("--initramfs-overlay", type=Path,
                         help="diagnostic files from the session scratchpad")
     parser.add_argument("--vault", type=Path,
-                        default=Path(os.environ.get("PHONEWAVE_VAULT", str(WORKSPACE / "device-vault"))) / "nx809j")
+                        default=Path(os.environ.get("LARKSPHONE_VAULT", str(WORKSPACE / "device-vault"))) / "nx809j")
     parser.add_argument("--output", type=Path,
-                        default=Path.home() / ".cache/phonewave/nx809j/rescue")
+                        default=Path.home() / ".cache/larksphone/nx809j/rescue")
     args = parser.parse_args()
 
     release = args.release.resolve()

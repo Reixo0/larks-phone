@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""Roadstr libfprint worker with trusted Denial presentation for verification.
+"""Roadstr libfprint worker with trusted Larks presentation for verification.
 
 Enrollment retains the separately enabled, unlocked-screen diagnostic path.
 """
@@ -19,7 +19,7 @@ import time
 
 PROBE = '/usr/local/libexec/jiiov-native-probe'
 CLIENT = '/usr/local/libexec/jiiov-illumination-test'
-PRESENTATION = '/usr/local/libexec/jiiov-denial-presentation'
+PRESENTATION = '/usr/local/libexec/jiiov-larks-presentation'
 BASE = Path('/var/lib/moto70-fingerprint1')
 STORAGE = BASE / 'native-test-templates'
 BRIGHTNESS = Path('/sys/class/backlight/panel0-backlight/brightness')
@@ -399,7 +399,7 @@ class CaptureGate:
 def run(operation, identifier):
     if os.geteuid() != 0 or 'ZY22MMG59D' not in Path('/proc/bootconfig').read_text():
         raise RuntimeError('This experimental worker requires the validated Roadstr device')
-    presentation = PRESENTATION if operation == 'verify' and os.environ.get('JIIOV_DENIAL_UI') == '1' else CLIENT
+    presentation = PRESENTATION if operation == 'verify' and os.environ.get('JIIOV_LARKS_UI') == '1' else CLIENT
     for path in (Path(PROBE), Path(presentation), BASE / 'ancapp64.elf', STORAGE):
         metadata = path.lstat()
         if metadata.st_uid != 0 or metadata.st_mode & 0o022 or stat.S_ISLNK(metadata.st_mode):
@@ -424,7 +424,7 @@ def run_locked(operation, identifier):
     if identifier is not None:
         command.append(str(identifier))
     optical = operation in ('enroll', 'verify')
-    denial = operation == 'verify' and os.environ.get('JIIOV_DENIAL_UI') == '1'
+    larks = operation == 'verify' and os.environ.get('JIIOV_LARKS_UI') == '1'
     records = Records(operation)
     saved = None
     native = ui = None
@@ -436,7 +436,7 @@ def run_locked(operation, identifier):
         try:
             environment = {key: value for key, value in os.environ.items()
                            if key not in ('LD_PRELOAD', 'LD_LIBRARY_PATH', 'ANC_DIAGNOSTIC_PROGRESS_FD', 'ANC_CAPTURE_READY_FD')}
-            if denial:
+            if larks:
                 presentation = Presentation(environment)
                 ui = presentation.process
                 print('JFP1 power 0', flush=True)
@@ -469,15 +469,15 @@ def run_locked(operation, identifier):
                                       env=environment, pass_fds=(gate.read_fd,) if gate else ((progress,) if progress >= 0 else ()))
             if gate:
                 gate.close_read()
-            for line in lines(native, 9 if denial else 125,
+            for line in lines(native, 9 if larks else 125,
                               gate.poll if gate else None,
                               presentation.process.stdout if presentation else None):
-                if optical and not denial and (ui.poll() is not None or DPMS.read_text().strip() != 'On'):
+                if optical and not larks and (ui.poll() is not None or DPMS.read_text().strip() != 'On'):
                     raise RuntimeError('Diagnostic presentation was lost')
                 records.feed(line)
-                if denial and re.fullmatch(r'JTIM1 (firmware-loaded|sensor-ready|templates-ready|prepared|capture-start|capture-end|extract-end|compare-end|cleanup-done) [0-9]+', line):
+                if larks and re.fullmatch(r'JTIM1 (firmware-loaded|sensor-ready|templates-ready|prepared|capture-start|capture-end|extract-end|compare-end|cleanup-done) [0-9]+', line):
                     print('JIIOV native timing ' + line, file=sys.stderr)
-                if denial and line.startswith(('Verification extraction status=', 'Verification compare status=')):
+                if larks and line.startswith(('Verification extraction status=', 'Verification compare status=')):
                     # Status only; no pixels, templates, or matched identifier.
                     print('JIIOV ' + line.split(' matched_id=', 1)[0], file=sys.stderr)
             returncode = native.wait(timeout=5)

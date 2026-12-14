@@ -1,6 +1,6 @@
 //! The live part of the pipeline, on every frame: a small upright preview
 //! straight from the raw samples, and the statistics auto exposure, white
-//! balance and focus run on. Methods as in Phonewave's libcamera patches for
+//! balance and focus run on. Methods as in LarksPhone's libcamera patches for
 //! the main camera: exposure meters the mean at 18% grey and lets at most 4%
 //! of the frame near clipping; white balance is the grey of the zones near
 //! the illuminant locus, projected onto it, which also gives the colour

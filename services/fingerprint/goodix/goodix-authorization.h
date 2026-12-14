@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
-/* Root-only, one-enrollment Denial broker. No PIN enters this process. */
+/* Root-only, one-enrollment Larks broker. No PIN enters this process. */
 #ifndef GOODIX_AUTHORIZATION_H
 #define GOODIX_AUTHORIZATION_H
 #include <errno.h>

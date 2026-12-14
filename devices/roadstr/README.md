@@ -8,7 +8,7 @@ own files at their install path, byte for byte as on the phone; packaging/ the
 pacman packages; boot/ the boot image scripts; tools/ runs on the host.
 `ssh roadstr` reaches the phone as root over USB, `ssh roadstr-wifi` over Wi-Fi.
 
-Private inputs live in the vault, `${PHONEWAVE_VAULT:-/mnt/development/denial-os/device-vault}/roadstr`:
+Private inputs live in the vault, `${LARKSPHONE_VAULT:-/mnt/development/larks-os/device-vault}/roadstr`:
 stock/ the W1WR36.39-115 firmware, whose boot.img is the boot header template;
 boot/ the built images, the initramfs busybox and dropbear, and rollback-6.6/;
 firmware/ the GPU, Wi-Fi, Bluetooth and fingerprint firmware and the static
@@ -18,7 +18,7 @@ which init_boot also carries, and sudoers; backups/ partition copies.
 Packaging a kernel release N: `boot/build-boot.sh N` builds it through
 linux-perpetua-build and writes the vault's boot/boot-N.img, then
 `packaging/build.sh linux-moto70-mainline N` packs its modules together with
-that image's checksum. Packages land in ~/.cache/phonewave/roadstr/packages.
+that image's checksum. Packages land in ~/.cache/larksphone/roadstr/packages.
 init_boot rarely changes; `boot/build-init-boot.sh NAME` writes init_boot-NAME.img.
 
 Installing it, by hand: copy the package and boot-N.img to the phone, pacman -U
@@ -30,12 +30,12 @@ mainline-boot-success.timer marks slot B successful once the new kernel is up.
 Rollback writes the vault's rollback-6.6 boot_b and init_boot_b images; the 6.6
 modules are still installed and vendor_boot_b and dtbo_b were never changed.
 
-Deploying Denial: the phone runs denial-mainline.service from a set under
-/var/lib/moto70-denial chosen by the mainline-current symlink.
-`tools/moto70-build-denial` builds an AArch64 candidate from a Denial checkout; agents
-run it through the workspace's `tools/build start denial roadstr`, which builds the
-dev branch into /mnt/development/denial-os/builds/roadstr/denial/latest.
-`DENIAL_CANDIDATE=DIR tools/moto70-deploy-denial` stages it beside the running
+Deploying Larks: the phone runs larks-mainline.service from a set under
+/var/lib/moto70-larks chosen by the mainline-current symlink.
+`tools/moto70-build-larks` builds an AArch64 candidate from a Larks checkout; agents
+run it through the workspace's `tools/build start larks roadstr`, which builds the
+dev branch into /mnt/development/larks-os/builds/roadstr/larks/latest.
+`LARKS_CANDIDATE=DIR tools/moto70-deploy-larks` stages it beside the running
 set, selects it and restarts the service. `tools/moto70-shell-loop` rebuilds and
 reloads Dart-only shell changes in place. Neither rolls back by itself; both
 print the previous set. They use roadstr-wifi; set MOTO_HOST=roadstr for USB.

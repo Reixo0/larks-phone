@@ -1,0 +1,12 @@
+[Unit]
+Description=Larks desktop portal backend
+Documentation=https://github.com/Reixo0/larks
+PartOf=larks-session.target
+After=larks-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.larks
+ExecStart=/opt/larks/pad4-never-allow-20261024/native/larks-portal --dialog-bundle /opt/larks/pad4-never-allow-20261024/polkit
+Restart=on-failure
+RestartSec=250ms

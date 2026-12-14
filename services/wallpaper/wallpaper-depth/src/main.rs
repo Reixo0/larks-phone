@@ -41,7 +41,7 @@ fn main() -> Result<()> {
 }
 
 /// Runs as an ordinary low-priority job even when started from a real-time
-/// thread, as Denial's shell does: the policy carries across fork. Threads
+/// thread, as Larks's shell does: the policy carries across fork. Threads
 /// started later inherit both settings.
 fn run_in_background() {
     // SAFETY: plain syscalls that only lower this thread's own priority.
@@ -246,7 +246,7 @@ fn infer(
 }
 
 /// The lock mask for one wallpaper, written with its subject and depth to
-/// $XDG_CACHE_HOME/denial/wallpaper-depth, where the Denial lock screen
+/// $XDG_CACHE_HOME/larks/wallpaper-depth, where the Larks lock screen
 /// reads it.
 fn mask(wallpaper: &str) -> Result<()> {
     let started = Instant::now();
@@ -255,7 +255,7 @@ fn mask(wallpaper: &str) -> Result<()> {
         Some(dir) => PathBuf::from(dir),
         None => Path::new(&std::env::var_os("HOME").context("HOME is not set")?).join(".cache"),
     };
-    let out = cache.join("denial/wallpaper-depth");
+    let out = cache.join("larks/wallpaper-depth");
     let (w, h) = image::image_dimensions(wallpaper).with_context(|| format!("reading {wallpaper}"))?;
     let (w, h) = (w as usize, h as usize);
 

@@ -16,14 +16,14 @@
 #include <unistd.h>
 #include <wayland-client.h>
 #include "xdg-shell-client-protocol.h"
-#include "denial-insets-client-protocol.h"
+#include "larks-insets-client-protocol.h"
 #include "diagnostic-ui.h"
 
 static volatile sig_atomic_t stopped;
 static struct wl_compositor *compositor;
 static struct wl_shm *shm;
 static struct xdg_wm_base *shell;
-static struct denial_insets_manager_v1 *insets;
+static struct larks_insets_manager_v1 *insets;
 static struct wl_surface *surface;
 static struct wl_buffer *buffer;
 static int width=1220, height=2712;
@@ -56,8 +56,8 @@ static void global(void *data, struct wl_registry *registry, uint32_t name,
     else if (!strcmp(interface,"xdg_wm_base")) {
         shell=wl_registry_bind(registry,name,&xdg_wm_base_interface,1);
         xdg_wm_base_add_listener(shell,&shell_listener,NULL);
-    } else if (!strcmp(interface,"denial_insets_manager_v1")) {
-        insets=wl_registry_bind(registry,name,&denial_insets_manager_v1_interface,1);
+    } else if (!strcmp(interface,"larks_insets_manager_v1")) {
+        insets=wl_registry_bind(registry,name,&larks_insets_manager_v1_interface,1);
     }
 }
 static void global_remove(void *data, struct wl_registry *registry, uint32_t name)
@@ -192,15 +192,15 @@ int main(int argc, char **argv)
         if (!surface && compositor && shm && shell) {
             surface=wl_compositor_create_surface(compositor);
             if (target_mode) {
-                if (!insets) { fputs("Denial inset control unavailable\n",stderr); failed=1; break; }
-                denial_insets_manager_v1_set_self_managed(insets,surface);
+                if (!insets) { fputs("Larks inset control unavailable\n",stderr); failed=1; break; }
+                larks_insets_manager_v1_set_self_managed(insets,surface);
             }
             struct xdg_surface *xdg=xdg_wm_base_get_xdg_surface(shell,surface);
             xdg_surface_add_listener(xdg,&surface_listener,NULL);
             struct xdg_toplevel *top=xdg_surface_get_toplevel(xdg);
             xdg_toplevel_add_listener(top,&top_listener,NULL);
             xdg_toplevel_set_title(top,"Fingerprint optical diagnostic");
-            xdg_toplevel_set_app_id(top,"org.droidloom.FingerprintOpticalDiagnostic");
+            xdg_toplevel_set_app_id(top,"org.larksdroid.FingerprintOpticalDiagnostic");
             xdg_toplevel_set_fullscreen(top,NULL);
             wl_surface_commit(surface);
         }

@@ -2,8 +2,8 @@
 """Verify the candidate and backup, then normally reboot the authorized phone. The backup is kept only when the vault lacks it."""
 import argparse,hashlib,json,os,shlex,subprocess
 from pathlib import Path
-ROOT=Path(os.environ.get('PHONEWAVE_VAULT','/mnt/development/denial-os/device-vault'))/'aston/boot'
-STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'phonewave/aston/kernel'
+ROOT=Path(os.environ.get('LARKSPHONE_VAULT','/mnt/development/larks-os/device-vault'))/'aston/boot'
+STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'larksphone/aston/kernel'
 parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--generation',type=int,required=True)
 GEN=parser.parse_args().generation;assert GEN>=27
 SSH=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=5','aston']

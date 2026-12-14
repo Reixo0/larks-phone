@@ -7,7 +7,7 @@ from pathlib import Path
 import shlex
 import subprocess
 
-CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'phonewave/roadstr'
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'larksphone/roadstr'
 SSH = ['ssh', '-o', 'StrictHostKeyChecking=yes', '-o', 'ConnectTimeout=5', 'roadstr']
 
 

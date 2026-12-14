@@ -189,7 +189,7 @@ def main():
     parser.add_argument('voice', help="the device's audio/voice.toml")
     parser.add_argument('output')
     parser.add_argument('--vault', default=os.environ.get(
-        'PHONEWAVE_VAULT', '/mnt/development/denial-os/device-vault'))
+        'LARKSPHONE_VAULT', '/mnt/development/larks-os/device-vault'))
     options = parser.parse_args()
     with open(options.voice, 'rb') as f:
         voice = tomllib.load(f)

@@ -1,14 +1,14 @@
 # dmail
 
 Modem service for Qualcomm phones. It talks QMI to the modem over QRTR and
-replaces ModemManager on Phonewave devices.
+replaces ModemManager on LarksPhone devices.
 
-Named after D-Mail: in Steins;Gate, the Phonewave sends text messages.
+Named after D-Mail: in Steins;Gate, the LarksPhone sends text messages.
 
 Status: on aston since 2026-10-21, as `dmail.service`: `Modem1`, `Data1` and
 `Messages1` on the system bus, with reconnect and the data toggle, delivery
-reports, archive, blocking, search and the SIM slot setting. Denial's
-shell and the Messages app (denial-apps) read it. `dmailctl` talks QMI
+reports, archive, blocking, search and the SIM slot setting. Larks's
+shell and the Messages app (larks-apps) read it. `dmailctl` talks QMI
 directly, for bring-up.
 
 ## Install
@@ -18,7 +18,7 @@ policy and activation file, and a sysusers file for the `dmail` group. The
 phone adds `/etc/dmail/device.toml`, its `modem-setup` if it needs one, and
 puts its user in `dmail` from `devices/<codename>/rootfs/`. Processes started
 before the user joined the group have no access until they restart: the
-Denial session, and the user manager (it lingers on aston).
+Larks session, and the user manager (it lingers on aston).
 
 ## Decisions
 
@@ -31,10 +31,10 @@ Decided on 2026-10-21.
   stops if it fails. Aston has one, roadstr doesn't.
 - Its own D-Bus API, `org.dmail.Modem1`. Not a copy of ModemManager's.
 - It replaces ModemManager. The unit conflicts with `ModemManager.service`.
-- denial-apps (Dialer, Messages) talk to dmail only. Denial's shell keeps its
+- larks-apps (Dialer, Messages) talk to dmail only. Larks's shell keeps its
   ModemManager code and uses whichever of the two is running.
 - IMS and VoLTE are built in. No OpenIMSd, no postmarketOS code.
-- Droidloom does no telephony.
+- LarksDroid does no telephony.
 - NetworkManager stays for Wi-Fi. dmail owns the modem, every data session on
   it, reconnect included, and the rmnet link: NetworkManager ignores rmnet
   links without ModemManager (tested on aston).

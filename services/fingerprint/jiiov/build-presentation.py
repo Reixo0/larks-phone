@@ -7,25 +7,25 @@ from pathlib import Path
 import subprocess
 
 PW = Path(__file__).resolve().parent
-CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'phonewave'
-OUT = CACHE / 'roadstr/denial-fingerprint1/presentation'
-SYSROOT = Path('/mnt/development/denial-os/cross/sysroot')
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'larksphone'
+OUT = CACHE / 'roadstr/larks-fingerprint1/presentation'
+SYSROOT = Path('/mnt/development/larks-os/cross/sysroot')
 PROTOCOLS = {
-    'denial-fingerprint': Path('/mnt/development/denial-os/denial/compositor/protocol/denial-fingerprint-v1.xml'),
+    'larks-fingerprint': Path('/mnt/development/larks-os/larks/compositor/protocol/larks-fingerprint-v1.xml'),
     'linux-dmabuf': Path('/usr/share/wayland-protocols/stable/linux-dmabuf/linux-dmabuf-v1.xml'),
 }
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    inputs = [Path(__file__).resolve(), PW / 'denial-presentation.c']
+    inputs = [Path(__file__).resolve(), PW / 'larks-presentation.c']
     for name, xml in PROTOCOLS.items():
         inputs.append(xml)
         for mode, suffix in [('client-header', '-client-protocol.h'), ('private-code', '-protocol.c')]:
             output = OUT / (name + suffix)
             subprocess.run(['wayland-scanner', mode, str(xml), str(output)], check=True)
             inputs.append(output)
-    binary = OUT / 'jiiov-denial-presentation'
+    binary = OUT / 'jiiov-larks-presentation'
     command = ['aarch64-linux-gnu-gcc', f'--sysroot={SYSROOT}', '-O2', '-Wall', '-Wextra', '-Werror',
                f'-I{OUT}', f'-I{SYSROOT}/usr/include', str(inputs[1]),
                *(str(OUT / (name + '-protocol.c')) for name in PROTOCOLS),

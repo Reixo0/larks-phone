@@ -2,7 +2,7 @@
 name = "screen-record"
 version = "0.1.0"
 edition = "2024"
-description = "Records the screen of a Denial phone or tablet"
+description = "Records the screen of a Larks phone or tablet"
 publish = false
 
 [dependencies]

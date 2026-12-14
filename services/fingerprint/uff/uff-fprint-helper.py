@@ -6,7 +6,7 @@ No result is trusted until both children have finished their respective cleanup.
 The native child cannot commit an enrollment until contact has withdrawn.
 
 One helper serves every UFF1 phone: installed as uff-fprint-helper on the
-Aston, whose optical sensor needs Denial to light it, and as
+Aston, whose optical sensor needs Larks to light it, and as
 goodix-fprint-helper on the NX809J, whose ultrasonic sensor needs only the
 touchscreen to say a finger is on it.
 """
@@ -93,13 +93,13 @@ def configuration():
 
 
 def compositor_environment():
-    p = subprocess.run(['systemctl', 'show', 'denial.service', '--property=MainPID',
+    p = subprocess.run(['systemctl', 'show', 'larks.service', '--property=MainPID',
                         '--property=User', '--property=ActiveState'],
                        check=True, capture_output=True, text=True, timeout=3)
     fields = dict(line.split('=', 1) for line in p.stdout.splitlines())
     pid = int(fields['MainPID'])
     require(pid > 1 and fields['User'] == 'logix' and fields['ActiveState'] == 'active',
-            'Denial service unavailable')
+            'Larks service unavailable')
     require(Path(f'/proc/{pid}').stat().st_uid == 1001, 'wrong compositor owner')
     raw = Path(f'/proc/{pid}/environ').read_bytes()
     env = dict(x.decode().split('=', 1) for x in raw.split(b'\0') if b'=' in x)
@@ -115,7 +115,7 @@ def compositor_environment():
     require(runtime == '/run/user/1001' and re.fullmatch(r'wayland-[0-9]+', display),
             'unexpected compositor socket')
     return {'PATH': '/usr/bin:/bin', 'XDG_RUNTIME_DIR': runtime,
-            'WAYLAND_DISPLAY': display, 'UFF_DENIAL_PID': str(pid),
+            'WAYLAND_DISPLAY': display, 'UFF_LARKS_PID': str(pid),
             'UFF_SUSPEND_PROTOCOL': '1'}
 
 

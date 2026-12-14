@@ -10,10 +10,10 @@ Two SSH aliases reach the tablet: `ssh iceland` over Wi-Fi as logix, whose sudo 
 needs no password, and `ssh iceland-usb` as root over the USB gadget network.
 
 Private inputs live in the vault,
-`${PHONEWAVE_VAULT:-/mnt/development/denial-os/device-vault}/iceland`: boot/devicesN holds each packaged release with its images, audits and rollback
+`${LARKSPHONE_VAULT:-/mnt/development/larks-os/device-vault}/iceland`: boot/devicesN holds each packaged release with its images, audits and rollback
 copies; stock/ the OPD2514 stock images and OTA; backups/ partition copies;
 firmware/ the unpackaged firmware at its install path; private-rootfs/ the SSH
-keys and sudoers; denial/ the Denial composition template, ABI probe and runtime.
+keys and sudoers; larks/ the Larks composition template, ABI probe and runtime.
 
 Packaging a kernel release: build linux-perpetua through linux-perpetua-build,
 which leaves releases/devices-N-iceland and the vmlinux in
@@ -31,22 +31,22 @@ the tablet's own pad4-flash, which checks the image and reads it back.
 Only boot_b and init_boot_b are ever written. Never set_active, erase, format, GPT
 edits or EDL. Tablet #1 was bricked that way.
 
-Deploying Denial: the release name ID, for example pad4-dev-20261024, becomes
-/opt/denial/ID on the tablet. On the workstation every step reuses one folder,
-~/.cache/phonewave/iceland/denial/release, and one Rust cache beside it.
-tools/denial/build-recipe.py build --denial SOURCE empties that folder and
-builds a candidate from a Denial checkout or worktree, build-composed-shell.py
+Deploying Larks: the release name ID, for example pad4-dev-20261024, becomes
+/opt/larks/ID on the tablet. On the workstation every step reuses one folder,
+~/.cache/larksphone/iceland/larks/release, and one Rust cache beside it.
+tools/larks/build-recipe.py build --larks SOURCE empties that folder and
+builds a candidate from a Larks checkout or worktree, build-composed-shell.py
 ID composes the shell from the vault template, and package.py ID PREVIOUS packs
-payload.tar.zst, where PREVIOUS is the /opt/denial installation the tablet
+payload.tar.zst, where PREVIOUS is the /opt/larks installation the tablet
 runs. Copy the archive, archive.sha256, stage.py and activate.py over the
 tablet's ~/.cache/pad4-deploy, then run `sudo -n python3 stage.py ID` and `sudo
 -n python3 activate.py ID` there. Activation restarts the graphical session and
-Droidloom with it. The Denial runtime libraries in /opt are copied from the
+LarksDroid with it. The Larks runtime libraries in /opt are copied from the
 vault. The Settings launcher entry runs
-/usr/local/bin/pad4-denial-settings, which starts the Settings of the running
+/usr/local/bin/pad4-larks-settings, which starts the Settings of the running
 release, so activation never needs to touch it.
-The portal units, etc/systemd/user/denial-portal.service and its D-Bus service
-file, name the release whose denial-portal and permission dialog they run:
+The portal units, etc/systemd/user/larks-portal.service and its D-Bus service
+file, name the release whose larks-portal and permission dialog they run:
 repoint and reinstall both when either changes. The same goes for
-etc/systemd/user/denial-polkit-agent.service.d/pad4.conf and the release whose
-denial-polkit-agent and authentication dialog it runs.
+etc/systemd/user/larks-polkit-agent.service.d/pad4.conf and the release whose
+larks-polkit-agent and authentication dialog it runs.

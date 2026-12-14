@@ -1,9 +1,9 @@
-//! Captures a Denial output into ffmpeg without reading full-resolution
+//! Captures a Larks output into ffmpeg without reading full-resolution
 //! frames on the CPU.
 //!
-//! Frames arrive through `ext-image-copy-capture-v1` in DMA-BUFs, so Denial
+//! Frames arrive through `ext-image-copy-capture-v1` in DMA-BUFs, so Larks
 //! only blits on the GPU. Each frame is box-filtered down to the target size
-//! on the GPU and written at a constant rate timed by Denial's presentation
+//! on the GPU and written at a constant rate timed by Larks's presentation
 //! timestamps. With a hardware encoder the GPU draws NV12 straight into the
 //! encoder's buffers and ffmpeg only muxes its H.264; without one, frames are
 //! read back at the target size and ffmpeg encodes them.
@@ -49,7 +49,7 @@ const RENDER_NODE: &str = "/dev/dri/renderD128";
 const XRGB8888: u32 = u32::from_le_bytes(*b"XR24");
 const R8: u32 = u32::from_le_bytes(*b"R8  ");
 const GR88: u32 = u32::from_le_bytes(*b"GR88");
-/// How often a stopped capture asks Denial again whether the output is on.
+/// How often a stopped capture asks Larks again whether the output is on.
 const RETRY: Duration = Duration::from_millis(250);
 
 const EGL_PLATFORM_GBM_KHR: egl::Enum = 0x31D7;
@@ -156,7 +156,7 @@ fn monotonic_ns() -> u64 {
     now.tv_sec as u64 * 1_000_000_000 + now.tv_nsec as u64
 }
 
-/// One capture target: a GBM allocation shared with Denial as a wl_buffer
+/// One capture target: a GBM allocation shared with Larks as a wl_buffer
 /// and sampled here through an EGLImage.
 struct CaptureBuffer {
     wl_buffer: wl_buffer::WlBuffer,
@@ -513,7 +513,7 @@ impl Gpu {
         dmabuf: &zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1,
         qh: &QueueHandle<State>,
     ) -> Result<CaptureBuffer, Box<dyn Error>> {
-        let (width, height) = constraints.size.ok_or("Denial sent no buffer size")?;
+        let (width, height) = constraints.size.ok_or("Larks sent no buffer size")?;
         let bo = if constraints.modifiers.is_empty() {
             self.gbm.create_buffer_object::<()>(
                 width,
@@ -715,7 +715,7 @@ impl ConstantRate {
         self.start_ns.is_none() || self.tick(time_ns) >= self.emitted
     }
 
-    /// Opening of the first tick not yet written. Denial fills a request on
+    /// Opening of the first tick not yet written. Larks fills a request on
     /// the first output refresh after it arrives, so a request made here
     /// returns a frame for exactly that tick. At the nominal tick time it
     /// would race the refresh it aims at and, on a 60 Hz output, land on
@@ -937,7 +937,7 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
         )
     };
 
-    // Denial offers capture only while the output is powered, and stops
+    // Larks offers capture only while the output is powered, and stops
     // every session when it powers off.
     let mut state = State::default();
     let mut session = Some(open_session());
@@ -961,7 +961,7 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
         }
     };
     state.constraints_changed = false;
-    let (source_width, source_height) = constraints.size.ok_or("Denial sent no buffer size")?;
+    let (source_width, source_height) = constraints.size.ok_or("Larks sent no buffer size")?;
     let shorter = source_width.min(source_height) as u64;
     let scaled = |side: u32| ((side as u64 * options.size as u64 / shorter) as u32 + 1) & !1;
     let (width, height) = (scaled(source_width), scaled(source_height));
@@ -1143,7 +1143,7 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
 
     while !STOP.load(Ordering::Relaxed) && !encoder.stopped {
         // One capture per output tick: a 120 Hz output is neither copied by
-        // Denial nor scaled here twice per written frame. New buffers wait
+        // Larks nor scaled here twice per written frame. New buffers wait
         // until the captured one has been scaled.
         let next_request_ns = rate.next_request_ns();
         if let Some(live_session) = session.as_ref()

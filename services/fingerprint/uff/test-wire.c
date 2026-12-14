@@ -19,5 +19,5 @@ int main(void)
     packet[9]=1;assert(!uff_wire_valid(packet,0x42));
     packet[9]=0;packet[8]=4*1024*1024+1;assert(!uff_wire_valid(packet,0x42));
     packet[8]=10;assert(!uff_wire_valid(packet,0x43));
-    puts("Fixed wire lengths, unknown commands, factory export denial and calibration bounds: PASS");
+    puts("Fixed wire lengths, unknown commands, factory export larks and calibration bounds: PASS");
 }

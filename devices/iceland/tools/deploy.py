@@ -11,8 +11,8 @@ from pathlib import Path
 import hashlib, json, os, select, shlex, subprocess, sys, tarfile, time
 
 HERE = Path(__file__).resolve().parent
-OUT = Path(os.environ.get('PHONEWAVE_VAULT', '/mnt/development/denial-os/device-vault')) / f'iceland/boot/devices{sys.argv[1]}'
-CACHE = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / f'phonewave/iceland/devices{sys.argv[1]}'
+OUT = Path(os.environ.get('LARKSPHONE_VAULT', '/mnt/development/larks-os/device-vault')) / f'iceland/boot/devices{sys.argv[1]}'
+CACHE = Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / f'larksphone/iceland/devices{sys.argv[1]}'
 M = json.loads((OUT / 'manifest.json').read_text())
 NEW, OLD = M['release'], M['previous_release']
 REMOTE = '/var/lib/pad4-release/' + NEW
@@ -39,7 +39,7 @@ def audit(name):
     out = OUT / f'{name}-audit.json'
     root((HERE / 'audit-tablet.py').read_text(), out)
     a = json.loads(out.read_text())
-    print(json.dumps({k: a[k] for k in ['release', 'boot_id', 'module_files_verified', 'denial']}))
+    print(json.dumps({k: a[k] for k in ['release', 'boot_id', 'module_files_verified', 'larks']}))
     print('boot_b', a['partitions']['boot_b'][:12], 'init_boot_b', a['partitions']['init_boot_b'][:12])
 
 

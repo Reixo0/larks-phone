@@ -236,7 +236,7 @@ static int inspect_database(struct qcomtee_object *root,struct qcomtee_object *a
 {
     uint32_t group[0x100/4]={2,2002};
     group[0x30/4]=941002;
-    static const char path[]="/denial-fingerprint/uff";
+    static const char path[]="/larks-fingerprint/uff";
     memcpy((char *)group+0x34,path,sizeof(path));
     if (uff_command(root,app,group,sizeof(group))) return -1;
     uint32_t list[0x98/4]={2,2018};

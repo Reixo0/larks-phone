@@ -1,12 +1,12 @@
 # Xiaomi 17 (pudding)
 
 Bring-up on the shared devices kernel (linux-perpetua). Android stays on
-slot A, Denial goes on slot B. The phone keeps its stock Android boot
+slot A, Larks goes on slot B. The phone keeps its stock Android boot
 chain; the kernel replaces the bootloader's device tree with its own (FDT
 handoff).
 
 Private inputs live in the vault,
-`${PHONEWAVE_VAULT:-/mnt/development/denial-os/device-vault}/pudding`:
+`${LARKSPHONE_VAULT:-/mnt/development/larks-os/device-vault}/pudding`:
 record.md, the add-device record; backups/ this unit's partition copies
 (`backups/README.md`, `backups/SHA256SUMS`); survey/ what was read from the
 phone; ssh/ the rescue host key.
@@ -31,7 +31,7 @@ retries.
 
 Until slot B is marked successful, each boot of it uses one of the
 bootloader's retries; with none left, the phone boots Android from slot A.
-slot-success (services/boot/slot-success) marks it once Denial and SSH have
+slot-success (services/boot/slot-success) marks it once Larks and SSH have
 run for a minute, as `rootfs/etc/slot-success.conf` sets. A fastboot write
 to `boot_b` or `init_boot_b` resets slot B to seven retries and clears the
 mark, and boots that stop in the RAM rescue never mark it. Before a run of
@@ -50,7 +50,7 @@ boot/package.py RELEASE_DIR \
 ```
 
 It writes `boot.img` (the kernel) and `init_boot.img` (the rescue
-ramdisk) to `~/.cache/phonewave/pudding/rescue`, through Perpetua's
+ramdisk) to `~/.cache/larksphone/pudding/rescue`, through Perpetua's
 `android-gki` adapter with this unit's stock images as templates, and
 records hashes in `manifest.json`. The ramdisk is LZ4 legacy: the
 bootloader appends it to the vendor ramdisk, which is LZ4 legacy too and
@@ -160,7 +160,7 @@ device tree reserves.
 steinerd (services/sensors/steinerd) runs the sensors: lsm6dsv accelerometer
 and gyroscope, qmc6309h magnetometer, Goodix light sensor, proximity and
 bmp5 pressure. The ADSP reads its sensor configuration at start from
-`pudding-sensors-hexagonrpcd.service`, which runs Phonewave's hexagonrpcd
+`pudding-sensors-hexagonrpcd.service`, which runs LarksPhone's hexagonrpcd
 build (services/sensors/hexagonrpcd) from `/usr/local`: Xiaomi's firmware
 reads its JSON files from `/odm/etc/sensors/config`. `tools/stock-files`,
 run on the phone as root, copies them and the rest of the configuration from
@@ -182,7 +182,7 @@ copies them from the stock `odm_a` (`firmware/cs35l43-dsp1-spk-prot.wmfw`,
 `B-` and `T-cs35l43-dsp1-spk-prot.bin`), and the factory calibration from
 persist's `audio/crus_calr.bin` to `/var/lib/pudding-speakers/`.
 
-`/usr/lib/phonewave/pudding-speakers` sets the amplifiers up once the sound
+`/usr/lib/larksphone/pudding-speakers` sets the amplifiers up once the sound
 card registers (`91-pudding-speakers.rules` starts
 `pudding-speakers.service`): it loads the protection firmware, hands each
 amplifier its calibration through its `CAL_DATA` control, and unmutes them
@@ -196,8 +196,8 @@ The ADSP's AudioReach topology is `audio/Xiaomi-17.m4`, built with the
 macros of infiniti-mainline's audioreach-topology:
 
 ```
-L=~/.cache/phonewave/src/infiniti-audioreach-topology
-O=~/.cache/phonewave/pudding/audio
+L=~/.cache/larksphone/src/infiniti-audioreach-topology
+O=~/.cache/larksphone/pudding/audio
 m4 -I $L -D SPEAKER_SD_LINE=SD_LINE_IDX_I2S_SD1 audio/Xiaomi-17.m4 > $O/Xiaomi-17.conf
 alsatplg -c $O/Xiaomi-17.conf -o $O/Xiaomi-17-tplg.bin
 ```

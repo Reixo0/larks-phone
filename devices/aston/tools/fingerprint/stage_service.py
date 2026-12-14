@@ -8,7 +8,7 @@ worker=json.loads((R/'build/worker-manifest.json').read_text())
 firmware=json.loads((R/'build/firmware-manifest.json').read_text())['uff_gx']['sha256']
 presentation=json.loads((R/'build/presentation/manifest.json').read_text())
 config={'format':1}
-for key,path,digest in [('worker',R/'build/uff-service-worker',worker['output_sha256']),('firmware',R/'build/uff_gx.elf',firmware),('presentation',R/'build/presentation/uff-denial-presentation',presentation['sha256']),('helper',SRC/'uff-fprint-helper.py',sha(SRC/'uff-fprint-helper.py'))]:
+for key,path,digest in [('worker',R/'build/uff-service-worker',worker['output_sha256']),('firmware',R/'build/uff_gx.elf',firmware),('presentation',R/'build/presentation/uff-larks-presentation',presentation['sha256']),('helper',SRC/'uff-fprint-helper.py',sha(SRC/'uff-fprint-helper.py'))]:
  assert sha(path)==digest
  remote='/var/lib/aston-fingerprint/'+path.name+'-'+digest[:12]
  subprocess.run([*SSH,shlex.join(['python3','-c',STAGE,remote,digest,'600' if key=='firmware' else '700'])],input=path.read_bytes(),check=True,capture_output=True)

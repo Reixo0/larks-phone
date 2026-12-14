@@ -20,7 +20,7 @@ def run(*args, timeout=20):
 
 assert read('/etc/pad4-root-id') == '59b8e7b3:archroot-v1'
 units = ['pad4-hardware', 'pad4-usb', 'pad4-wifi', 'pad4-audio', 'pad4-gpu-thermal',
-         'pad4-vm-tuning', 'pad4-denial', 'pad4-supervooc', 'bluetooth', 'NetworkManager',
+         'pad4-vm-tuning', 'pad4-larks', 'pad4-supervooc', 'bluetooth', 'NetworkManager',
          'serial-getty@ttyGS0']
 user = ['runuser', '-u', 'logix', '--', 'env', 'XDG_RUNTIME_DIR=/run/user/1000']
 psu = Path('/sys/class/power_supply')
@@ -46,8 +46,8 @@ result = dict(
     failed=run('systemctl', '--failed', '--no-legend', '--plain'),
     units={u: run('systemctl', 'show', u, '-p', 'ActiveState', '-p', 'SubState', '-p', 'Result',
                   '-p', 'ConditionResult', '--value').split('\n') for u in units},
-    deniald=run('pgrep', '-x', 'deniald'),
-    droidloom=run(*user, 'systemctl', '--user', 'show', 'droidloom.service', 'droidloom-recovery.service',
+    larksd=run('pgrep', '-x', 'larksd'),
+    larksdroid=run(*user, 'systemctl', '--user', 'show', 'larksdroid.service', 'larksdroid-recovery.service',
                   '-p', 'Id', '-p', 'ActiveState', '-p', 'NRestarts'),
     wifi=run('nmcli', '-t', '-f', 'DEVICE,TYPE,STATE,CONNECTION', 'device'),
     wifi_link=run('sh', '-c', 'for i in /sys/class/net/*/phy80211; do d=${i%/phy80211}; iw dev ${d##*/} link; done'),

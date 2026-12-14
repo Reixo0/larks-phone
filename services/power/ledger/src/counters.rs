@@ -463,7 +463,7 @@ fn wakeups() -> BTreeMap<String, (u64, u64, u64)> {
 }
 
 /// Bytes through the interfaces on hardware; virtual ones such as
-/// Droidloom's carry the same traffic again.
+/// LarksDroid's carry the same traffic again.
 fn net() -> BTreeMap<String, (u64, u64)> {
     entries("/sys/class/net")
         .into_iter()

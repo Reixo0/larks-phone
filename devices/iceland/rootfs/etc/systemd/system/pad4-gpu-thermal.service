@@ -1,7 +1,7 @@
 [Unit]
 Description=OnePlus Pad 4 native GPU temperature regulation
 After=systemd-modules-load.service pad4-hardware.service
-Before=pad4-denial.service
+Before=pad4-larks.service
 
 [Service]
 Type=oneshot

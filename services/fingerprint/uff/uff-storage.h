@@ -64,9 +64,9 @@ static const char *storage_name(const char *path)
      * Android user groups, arbitrary basenames and host paths are denied.
      */
     static const struct {const char *virtual_path,*private_name;} names[]={
-        {"/denial-fingerprint/uff/global_finger.db","uff-global_finger.db"},
-        {"/denial-fingerprint/uff/global_finger.db.bak","uff-global_finger.db.bak"},
-        {"/denial-fingerprint/uff/global_finger.db.bak.bak","uff-global_finger.db.bak.bak"},
+        {"/larks-fingerprint/uff/global_finger.db","uff-global_finger.db"},
+        {"/larks-fingerprint/uff/global_finger.db.bak","uff-global_finger.db.bak"},
+        {"/larks-fingerprint/uff/global_finger.db.bak.bak","uff-global_finger.db.bak.bak"},
         {"/mnt/vendor/persist/data/finger_941002_0.so","uff-finger_941002_0.so"},
         {"/mnt/vendor/persist/data/finger_941002_0_bak.so","uff-finger_941002_0_bak.so"},
         {"/mnt/vendor/persist/data/finger_extra_info_941002_0.so","uff-finger_extra_info_941002_0.so"},

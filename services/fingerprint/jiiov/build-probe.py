@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 
 PW = Path(__file__).resolve().parent
-CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'phonewave'
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'larksphone'
 OUT = CACHE / 'roadstr/fingerprint-native1'
 # Qualcomm minkipc, unmodified, cloned on demand at REVISION.
 MINK = CACHE / 'src/minkipc'
@@ -28,7 +28,7 @@ def main():
     if revision != REVISION:
         raise SystemExit(f'Expected Qualcomm minkipc {REVISION}; found {revision}')
     run(['git', '-C', str(MINK), 'diff', '--exit-code', 'HEAD', '--', 'listeners/libfsservice'])
-    includes = [Path('/mnt/development/denial-os/baseline-kernels/roadstr/moto-6.6/vendor-qcom-opensource-securemsm-kernel/include/uapi/linux')]
+    includes = [Path('/mnt/development/larks-os/baseline-kernels/roadstr/moto-6.6/vendor-qcom-opensource-securemsm-kernel/include/uapi/linux')]
     includes += [MINK / f'listeners/libfsservice/{d}' for d in ('fs', 'gpfs', 'cmn')]
     flags = ['-pthread', '-std=c11', '-D_GNU_SOURCE', '-Wall', '-Wextra', '-Werror']
     for directory in includes:

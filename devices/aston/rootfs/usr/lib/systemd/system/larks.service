@@ -1,0 +1,42 @@
+[Unit]
+Description=Larks graphical session
+After=systemd-user-sessions.service
+Conflicts=getty@tty1.service
+ConditionFileIsExecutable=/usr/bin/larksd
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=logix
+Group=logix
+SupplementaryGroups=audio input render video
+CPUAffinity=3-7
+AllowedCPUs=3-7
+PAMName=system-local-login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+UtmpIdentifier=tty1
+UtmpMode=user
+StandardInput=null
+Environment=XDG_CURRENT_DESKTOP=Larks
+Environment=XDG_SESSION_DESKTOP=Larks
+Environment=XDG_SESSION_TYPE=wayland
+Environment=DESKTOP_SESSION=Larks
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%U/bus
+Environment=LIBSEAT_BACKEND=logind
+Environment=DENIA_SHELL_PROFILE=mobile
+Environment=RUST_LOG=larksd=info,smithay=warn
+ExecStart=/usr/bin/larksd --device /dev/dri/card0 --render-device /dev/dri/renderD128 --output-config /home/logix/.config/larks/outputs.conf --wayland --flutter-bundle /home/logix/larks/bundles/0f06dba7-b2f6f44f-f66112e5 --flutter-offscreen-blit
+Restart=on-failure
+RestartSec=1
+TimeoutStopSec=5
+KillMode=control-group
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=larks
+
+[Install]
+WantedBy=graphical.target
+Alias=display-manager.service

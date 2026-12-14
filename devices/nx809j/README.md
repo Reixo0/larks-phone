@@ -5,7 +5,7 @@ phone keeps its stock Android boot chain; the kernel replaces the
 bootloader's device tree with its own (FDT handoff).
 
 Private inputs live in the vault,
-`${PHONEWAVE_VAULT:-/mnt/development/denial-os/device-vault}/nx809j`:
+`${LARKSPHONE_VAULT:-/mnt/development/larks-os/device-vault}/nx809j`:
 record.md, the add-device record; backups/ this unit's partition copies
 (`backups/manifest.json`); survey/ what was read from the phone; ssh/ the
 rescue host key once one exists.
@@ -51,7 +51,7 @@ boot/package.py RELEASE_DIR \
 ```
 
 It writes `boot_b.img` (the kernel) and `init_boot_b.img` (the rescue
-ramdisk) to `~/.cache/phonewave/nx809j/rescue`, through Perpetua's
+ramdisk) to `~/.cache/larksphone/nx809j/rescue`, through Perpetua's
 `android-gki` adapter with this unit's stock images as templates, and
 records hashes in `manifest.json`. The ramdisk is LZ4 legacy: the
 bootloader appends it to the vendor ramdisk, which is LZ4 legacy too and
@@ -115,34 +115,34 @@ and AMIC5 have none. The profile records one at a time through ADC1 or ADC3
 into MultiMedia3, at stock's gains (ADC 12, decimators 84). Capture needs
 linux-perpetua 9ba37ef1db70 (devices-223).
 
-## Denial
+## Larks
 
-`nx809j-denial.service` runs Denial as `logix` on tty1, in a logind
-session, and starts at boot (`systemctl enable nx809j-denial`). It opens
+`nx809j-larks.service` runs Larks as `logix` on tty1, in a logind
+session, and starts at boot (`systemctl enable nx809j-larks`). It opens
 the display and the GPU by path (`platform-9801000.display-controller-card`
-and `-render`) and runs the set that `/var/lib/nx809j-denial/current`
+and `-render`) and runs the set that `/var/lib/nx809j-larks/current`
 names. Its output configuration starts from `/usr/share/nx809j/outputs.conf`
 (scale 2). Besides the base image it needs `seatd` (libseat), `libinput`,
 `wayland`, `xorg-xwayland`, `polkit`, `xkeyboard-config` and fonts
 (`noto-fonts`, `noto-fonts-emoji`, `noto-fonts-cjk`, `ttf-dejavu`,
-`ttf-liberation`); deniald stops at startup without Xwayland.
+`ttf-liberation`); larksd stops at startup without Xwayland.
 
-To install a build of the `dev` stream (`tools/build start denial aston`
+To install a build of the `dev` stream (`tools/build start larks aston`
 builds the same AArch64 candidate for every phone):
 
 ```sh
-B=$(readlink -f /mnt/development/denial-os/builds/aston/denial/latest)
-id=denial-${B##*/}
-ssh nx809j mkdir -p /var/lib/nx809j-denial/.staging-$id
+B=$(readlink -f /mnt/development/larks-os/builds/aston/larks/latest)
+id=larks-${B##*/}
+ssh nx809j mkdir -p /var/lib/nx809j-larks/.staging-$id
 rsync -a --chown=root:root $B/native $B/shell $B/settings $B/SHA256SUMS \
     $B/manifest.json $B/source-manifest.json $B/source.patch \
     $B/flutter.patch $B/skia.patch $B/build-recipe.py \
-    nx809j:/var/lib/nx809j-denial/.staging-$id/
-ssh nx809j "set -e; cd /var/lib/nx809j-denial
+    nx809j:/var/lib/nx809j-larks/.staging-$id/
+ssh nx809j "set -e; cd /var/lib/nx809j-larks
     (cd .staging-$id && sha256sum --quiet -c SHA256SUMS && chmod -R a-w .)
     mv -T .staging-$id $id; echo previous=\$(readlink current)
     ln -sfn $id .current.new; mv -T .current.new current
-    systemctl restart nx809j-denial"
+    systemctl restart nx809j-larks"
 ```
 
 ## Always-on display
@@ -151,13 +151,13 @@ The RM692H5 cannot refresh slower than 60 Hz in normal mode, so its
 driver's always-on blank uses the panel's idle mode instead of display-off:
 the panel keeps showing its last frame from its own memory, at
 `ambient_brightness` (stock 0x0120 = 288), while the display hardware is
-off. `/etc/denial/ambient-display.json` names the switch, the normal-mode
+off. `/etc/larks/ambient-display.json` names the switch, the normal-mode
 code whose picture looks like idle mode's (`brightness`, 400) and how long
 the finished picture holds still before the switch (`settle_ms`, 1000; a
 switch at full rate draws a wave). Before DSI-1 goes dark the lock screen
 keeps the time, the date, the wallpaper's subject and the fingerprint mark,
 darkens the rest of the wallpaper and lets both fade into black below the
-clock, while the backlight fades to that code. Denial sets the switch for
+clock, while the backlight fades to that code. Larks sets the switch for
 each always-on blank, lights the output once a minute for the clock while
 the panel stays in idle mode, and clears it on wake, which leaves idle
 mode at the backlight's level. `80-nx809j-ambient-display.rules` lets the
@@ -220,8 +220,8 @@ rewrites the motor's eFlash.
 
 ledger (services/power/ledger), installed with its `make install`, books
 the battery per state, hour and build; enable `ledgerd.service`. rootfs/
-carries `/etc/ledger/tags`, which names the Denial set
-`/var/lib/nx809j-denial/current` points at.
+carries `/etc/ledger/tags`, which names the Larks set
+`/var/lib/nx809j-larks/current` points at.
 
 ## Fingerprint
 
@@ -232,7 +232,7 @@ enrollment and lock-screen matching have succeeded. Preserve persist's
 resets and the voltage correction are recorded in the private device vault.
 
 fprintd (Arch's 1.94.5) runs on a libfprint built on the phone with
-Phonewave's `uff` driver, which serves this sensor too:
+LarksPhone's `uff` driver, which serves this sensor too:
 
 ```sh
 python3 services/fingerprint/uff/build/snapshot_libfprint.py nx809j
@@ -267,16 +267,16 @@ on stock's circle, centre (608, 2024) px, radius 120, also with the panel
 off; nothing is drawn or lit. A finger lifted before the image is captured
 fails the attempt; after it, the comparison goes on without it.
 
-Both Settings apps enroll through deniald's PIN-gated fingerprint session.
+Both Settings apps enroll through larksd's PIN-gated fingerprint session.
 The fingerprint marker uses the stock circle above.
 
 The native PIN provider uses `nx809j-gatekeeper.socket` and the per-connection
 `nx809j-gatekeeper@.service`. Install the generated `goodix-gatekeeper-worker`
 at `/usr/libexec/goodix-gatekeeper-worker`, install the units from rootfs/ and
 enable the socket. Socket access is private to `logix`; the worker runs as root
-and verifies the board. The Denial PIN record keeps the opaque handle and SID,
+and verifies the board. The Larks PIN record keeps the opaque handle and SID,
 never the PIN. The updated sensor worker can request an enrollment HAT from
-Denial's one-enrollment root broker without extending fprintd's API. This
+Larks's one-enrollment root broker without extending fprintd's API. This
 integration has host tests and live PIN and fingerprint enrollment results.
 
 

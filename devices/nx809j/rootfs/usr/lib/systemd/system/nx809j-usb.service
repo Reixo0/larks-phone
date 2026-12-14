@@ -5,7 +5,7 @@ Before=network.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/phonewave/nx809j-usb
+ExecStart=/usr/lib/larksphone/nx809j-usb
 RemainAfterExit=yes
 TimeoutStartSec=35
 

@@ -1,6 +1,6 @@
 [Unit]
 Description=OnePlus Pad 4 verified audio DSP initialization
-After=pad4-hardware.service pad4-denial.service
+After=pad4-hardware.service pad4-larks.service
 Requires=pad4-hardware.service
 
 [Service]

@@ -1,11 +1,11 @@
 # screen-record
 
-Records the screen of a Denial phone or tablet. Frames come from Denial
+Records the screen of a Larks phone or tablet. Frames come from Larks
 through `ext-image-copy-capture-v1` in DMA-BUFs, are scaled down on the GPU
-and go to ffmpeg as constant-rate video timed by Denial's presentation
+and go to ffmpeg as constant-rate video timed by Larks's presentation
 timestamps, so the CPU never reads a full-resolution frame.
 
-Denial's shade shows a Screen recording tile if `screen-record` is on `PATH`:
+Larks's shade shows a Screen recording tile if `screen-record` is on `PATH`:
 a tap starts recording, the next one stops it. Without the package there is no
 tile; there is no setting.
 

@@ -3,8 +3,8 @@
 import hashlib,json,os,shutil,subprocess
 from pathlib import Path
 SRC=Path(__file__).resolve().parents[1]
-KERNEL=Path('/mnt/development/denial-os/linux-perpetua')
-CACHE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'phonewave'
+KERNEL=Path('/mnt/development/larks-os/linux-perpetua')
+CACHE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'larksphone'
 BUILD=CACHE/'aston/fingerprint/build'
 # Upstream pins; patches in deps/<name>/ apply on top.
 PINS={'quic-teec':('https://github.com/qualcomm/quic-teec.git','736419e25a2036aac3292a10a93e394a90750ca3'),

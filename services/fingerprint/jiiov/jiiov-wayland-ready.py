@@ -13,8 +13,8 @@ import subprocess
 import sys
 import time
 
-UNIT = 'denial-moto70.service'
-# Denial runs in the unprivileged alarm session (uid 1000) since 2026-10-16.
+UNIT = 'larks-moto70.service'
+# Larks runs in the unprivileged alarm session (uid 1000) since 2026-10-16.
 SESSION_UID = 1000
 SOCKET = Path(f'/run/user/{SESSION_UID}/wayland-1')
 PROC = Path('/proc')
@@ -42,8 +42,8 @@ def inspect_listener(pid, proc=PROC, socket_path=SOCKET):
     directory = proc / str(pid)
     start = process_start(pid, proc)
     executable = os.readlink(directory / 'exe')
-    if Path(executable).name != 'deniald':
-        raise ValueError('MainPID is not deniald')
+    if Path(executable).name != 'larksd':
+        raise ValueError('MainPID is not larksd')
     host = socket_path.lstat()
     if not stat.S_ISSOCK(host.st_mode) or host.st_uid != SESSION_UID:
         raise ValueError('host path is not a session-owned socket')

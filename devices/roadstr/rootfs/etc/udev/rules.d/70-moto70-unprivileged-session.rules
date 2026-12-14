@@ -1,4 +1,4 @@
-# Moto Edge 70: unprivileged Denial session (alarm) and Droidloom KGSL cell.
+# Moto Edge 70: unprivileged Larks session (alarm) and LarksDroid KGSL cell.
 SUBSYSTEM=="drm", KERNEL=="card*", GROUP="video", MODE="0660"
 SUBSYSTEM=="drm", KERNEL=="renderD*", GROUP="render", MODE="0666"
 KERNEL=="kgsl-3d0", GROUP="video", MODE="0666"

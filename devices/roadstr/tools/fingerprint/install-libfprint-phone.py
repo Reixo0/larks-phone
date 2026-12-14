@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 
 PW = Path(__file__).resolve().parents[4] / 'services/fingerprint/jiiov'
-CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'phonewave/roadstr'
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'larksphone/roadstr'
 EVIDENCE = CACHE / 'fingerprint-evidence'
 SPEC = importlib.util.spec_from_file_location('optical', Path(__file__).with_name('run-optical-test.py'))
 optical = importlib.util.module_from_spec(SPEC)

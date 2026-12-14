@@ -5,7 +5,7 @@ echo "== handoff"; [ -e /proc/device-tree/chosen/linux,fdt-handoff ] && echo lin
 tr '\0' ' ' </proc/device-tree/compatible; echo
 tr -d '\0' </proc/device-tree/model; echo
 echo "== systemd"; systemctl is-system-running; systemctl --failed --no-legend --plain
-echo "== denial"; pidof deniald || echo "deniald not running"
+echo "== larks"; pidof larksd || echo "larksd not running"
 echo "== remoteproc"
 for r in /sys/class/remoteproc/remoteproc*; do echo "$(cat $r/name) $(cat $r/state)"; done
 echo "== bluetooth"; for h in /sys/class/bluetooth/hci*; do [ -e "$h" ] && echo "$h"; done

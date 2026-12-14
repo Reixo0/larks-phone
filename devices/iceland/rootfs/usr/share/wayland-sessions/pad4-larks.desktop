@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Larks
+Comment=Larks locked desktop
+Exec=/usr/local/bin/pad4-larks-login
+Type=Application
+DesktopNames=Larks

@@ -4,7 +4,7 @@ After=tb373fu-usb.service
 
 [Service]
 Type=exec
-ExecStart=/usr/lib/phonewave/tb373fu-perpetua-watch
+ExecStart=/usr/lib/larksphone/tb373fu-perpetua-watch
 
 [Install]
 WantedBy=multi-user.target

@@ -15,9 +15,9 @@
   worker waits for the next attempt.
 - /usr/libexec/goodix-secure-storage and its service/read-only mount: private
   Linux backing-file updates, with stock persist and hardware RPMB read-only.
-- sudo, with rootfs/'s rule letting logix start only `deniald
-  --fingerprint-settings` as root, without a password: deniald asks the
-  lock PIN itself, as Denial's fingerprint settings do.
+- sudo, with rootfs/'s rule letting logix start only `larksd
+  --fingerprint-settings` as root, without a password: larksd asks the
+  lock PIN itself, as Larks's fingerprint settings do.
 
 Run services/fingerprint/goodix/build.py first; it leaves the worker and the
 app in the cache folder this reads. fprintd restarts to find the reader.
@@ -25,9 +25,9 @@ app in the cache folder this reads. fprintd restarts to find the reader.
 from pathlib import Path
 import hashlib,io,json,os,shlex,subprocess,tarfile
 ROOT=Path(__file__).resolve().parents[4]
-STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'phonewave/nx809j/fingerprint'
+STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'larksphone/nx809j/fingerprint'
 SSH=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=5','nx809j']
-CC=ROOT.parent/'cross/aarch64-linux-gnu-gcc-droidloom'
+CC=ROOT.parent/'cross/aarch64-linux-gnu-gcc-larksdroid'
 GOODIX=ROOT/'services/fingerprint/goodix'
 
 subprocess.run([str(CC),'-std=gnu11','-O2','-Wall','-Wextra','-Werror','-static','-o',str(STATE/'goodix-contact'),

@@ -71,13 +71,13 @@ sensor sendRequest: ioctl=0 errno=0 result=0
 Sensor status=0 value=0x00000000 response_bytes=320
 Firmware group=3 command=13 parameter=0
 Calibration callback op=0 counts=0x4020
-Firmware FS open path="/droidloom-fingerprint-probe/template_941001.db.0" flags=0x0
+Firmware FS open path="/larksdroid-fingerprint-probe/template_941001.db.0" flags=0x0
 Calibration callback op=0 counts=0x4020
-Firmware FS open path="/droidloom-fingerprint-probe/template_941001.db.bak.0" flags=0x0
+Firmware FS open path="/larksdroid-fingerprint-probe/template_941001.db.bak.0" flags=0x0
 Calibration callback op=0 counts=0x4020
-Firmware FS open path="/droidloom-fingerprint-probe/template_941001.db.0" flags=0x0
+Firmware FS open path="/larksdroid-fingerprint-probe/template_941001.db.0" flags=0x0
 Calibration callback op=0 counts=0x4020
-Firmware FS open path="/droidloom-fingerprint-probe/template_941001.db.bak.0" flags=0x0
+Firmware FS open path="/larksdroid-fingerprint-probe/template_941001.db.bak.0" flags=0x0
 Calibration callback op=0 counts=0x4020
 Firmware FS open path="/data/vendor_de/0/fpdata/ifaa_fplist" flags=0x242
 Calibration FS command=0x202 result=-1 errno=13
@@ -430,11 +430,11 @@ Template GP command=2 bytes=0 error=13
 Calibration callback op=0 counts=0x4020
 Template GP command=1 bytes=0 error=13
 Calibration callback op=0 counts=0x4020
-Firmware FS open path="/droidloom-fingerprint-probe/template_941001.db.0" flags=0x0
+Firmware FS open path="/larksdroid-fingerprint-probe/template_941001.db.0" flags=0x0
 Calibration callback op=0 counts=0x4020
-Firmware FS open path="/droidloom-fingerprint-probe/template_941001.db.bak.0" flags=0x0
+Firmware FS open path="/larksdroid-fingerprint-probe/template_941001.db.bak.0" flags=0x0
 Calibration callback op=0 counts=0x4020
-Firmware FS open path="/droidloom-fingerprint-probe/template_941001.db.0" flags=0x0
+Firmware FS open path="/larksdroid-fingerprint-probe/template_941001.db.0" flags=0x0
 Calibration callback op=0 counts=0x4020
 Firmware FS open path="/mnt/vendor/persist/jiiov/debase_context" flags=0x242
 Calibration FS command=0x202 result=-1 errno=13

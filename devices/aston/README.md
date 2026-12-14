@@ -3,7 +3,7 @@
 The phone runs Arch Linux on the shared devices kernel from slot B. rootfs/ holds
 the files installed for this device, at their install path and byte for byte as
 on the phone. boot/ packages a kernel release; tools/ runs on the host, reaches
-the phone as root through `ssh aston` and writes to ~/.cache/phonewave/aston.
+the phone as root through `ssh aston` and writes to ~/.cache/larksphone/aston.
 
 When userspace comes up broken (black screen, no Wi-Fi), the USB gadget
 still carries a serial console: `picocom -b 115200 /dev/ttyACM0` on the host
@@ -17,7 +17,7 @@ After installing files on the phone, run `sync` before anything that can
 hang it: a forced reboot keeps the new names and loses their data, and an
 empty D-Bus policy file stops dbus-broker, and with it the whole session.
 
-Private inputs live in the vault, `${PHONEWAVE_VAULT:-/mnt/development/denial-os/device-vault}/aston`:
+Private inputs live in the vault, `${LARKSPHONE_VAULT:-/mnt/development/larks-os/device-vault}/aston`:
 boot/ the installed and rollback boot images with the evidence each package
 chains on, and the init_boot image; backups/ partition copies, among them the
 stock slot-B partitions (aston-survey-20261018) and the modem EFS; firmware/
@@ -47,21 +47,21 @@ Fingerprint: build as services/fingerprint/uff/README.md says, then run
 tools/fingerprint/run_probe.py (identify the sensor), stage_service.py (worker,
 helper, presentation client, backend.json), build_libfprint.py (builds the
 snapshot on the phone in /opt/libfprint-uff) and install_fprintd.py (selects it,
-restarts fprintd). stage_compositor.py stages the deniald named by the cached
+restarts fprintd). stage_compositor.py stages the larksd named by the cached
 compositor-build.json; activate_compositor.py selects it through
-denial.service.d/zz-fingerprint.conf and restarts the graphical session.
+larks.service.d/zz-fingerprint.conf and restarts the graphical session.
 
-Deploying Denial: denial.service runs a set under
-/var/lib/denial/engine-candidates, named by the drop-in that sorts last in
-denial.service.d. Build it from Denial's dev branch with the workspace's
-`tools/build start denial aston`; the candidate is
-/mnt/development/denial-os/builds/aston/denial/latest. Copy native/, shell/ and
+Deploying Larks: larks.service runs a set under
+/var/lib/larks/engine-candidates, named by the drop-in that sorts last in
+larks.service.d. Build it from Larks's dev branch with the workspace's
+`tools/build start larks aston`; the candidate is
+/mnt/development/larks-os/builds/aston/larks/latest. Copy native/, shell/ and
 settings/ into a new set with `rsync --chown=root:root --link-dest=` the
 running set, then the candidate's SHA256SUMS, manifest.json,
 source-manifest.json, the three patches and build-recipe.py, and run
 `sha256sum -c SHA256SUMS` in it. Add a drop-in that sorts after the others,
-with ExecStart (deniald and `--flutter-bundle` from the set) and
-`DENIAL_SETTINGS_BINARY`, then reload systemd and restart denial.service.
+with ExecStart (larksd and `--flutter-bundle` from the set) and
+`LARKS_SETTINGS_BINARY`, then reload systemd and restart larks.service.
 Deleting that drop-in returns to the one before it.
 
 Charging: since devices59 the kernel's `sc8517-charger` owns the SuperVOOC
@@ -116,7 +116,7 @@ resolved's stub, enables resolved from `/usr` and turns LLMNR and mDNS off
 NetworkManager.
 
 Lock screen: wallpaper-depth (services/wallpaper/wallpaper-depth) is installed
-with float16 weights, cross-built as its README says; Denial runs it when
+with float16 weights, cross-built as its README says; Larks runs it when
 the wallpaper picker closes. Removing it turns the cut off.
 
 Speakers: since devices41 two TFA9873 amplifiers (top 0x34, bottom 0x35 on
@@ -174,9 +174,9 @@ stock tuning's illuminant locus, colour matrices and lens shading.
 Always-on display: the AA551 slows a still frame down to 1 Hz in normal
 mode, so from devices77 the driver's always-on blank keeps the panel lit at
 that refresh floor instead of turning the display off: the lock screen's
-always-on picture stays exactly as Denial drew it, at the same backlight
-code, while the display hardware is off. `/etc/denial/ambient-display.json`
-names the switch and that code (`brightness`); Denial sets the switch for
+always-on picture stays exactly as Larks drew it, at the same backlight
+code, while the display hardware is off. `/etc/larks/ambient-display.json`
+names the switch and that code (`brightness`); Larks sets the switch for
 each always-on blank, lights the output once a minute for the clock, and
 clears it on wake. `80-aston-ambient-display.rules` lets the video group
 write it.

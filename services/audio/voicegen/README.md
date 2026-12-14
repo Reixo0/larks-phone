@@ -32,7 +32,7 @@ GPR with the DSP datalink replaced by the recorder, and `build/voicegen`.
 ```
 
 The device's `audio/voice.toml` names the ACDB (a path in the vault,
-`$PHONEWAVE_VAULT`, default `/mnt/development/denial-os/device-vault`), the
+`$LARKSPHONE_VAULT`, default `/mnt/development/larks-os/device-vault`), the
 key vectors of both graphs, and what the host sets itself: endpoint formats
 and interfaces, format converters, modules to leave out. The profile and the
 ACDB are vendor data: they stay in the vault, never in this repository. The

@@ -2,7 +2,7 @@
 
 Sensor service for Qualcomm phones. It reads the accelerometer, gyroscope,
 compass, ambient light and proximity sensors from the Snapdragon Sensor Core
-on the ADSP, over QMI on QRTR, and offers them on D-Bus. Denial takes screen
+on the ADSP, over QMI on QRTR, and offers them on D-Bus. Larks takes screen
 rotation from it.
 
 The sensors belong to the ADSP: their buses, interrupts and power rails are
@@ -18,7 +18,7 @@ sensor core and nothing more.
   vendor partition (`/vendor/etc/sensors/config`, `sns_reg_config`), and
   `sensors/registry` from persist (`sensors/registry/registry`). Xiaomi's
   phones also read `odm/sensors/config` from odm (`/odm/etc/sensors/config`),
-  which takes Phonewave's build, [`../hexagonrpcd`](../hexagonrpcd).
+  which takes LarksPhone's build, [`../hexagonrpcd`](../hexagonrpcd).
   hexagonrpcd has to run from boot: drivers that found no configuration
   when the ADSP came up stay missing until the ADSP restarts. The device's
   `rootfs/` carries the unit; the files are the phone's own and are not in

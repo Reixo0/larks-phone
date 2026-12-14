@@ -6,7 +6,7 @@ from pathlib import Path
 import stat
 import subprocess
 
-RELEASE = '6.6.98-moto70-droidloom2-4k'
+RELEASE = '6.6.98-moto70-larksdroid2-4k'
 MODULE_HASH = '6d95ea698bbc8846c060cf34315ea6305e338cc2ef8b01faaf45cc8ed7988611'
 
 

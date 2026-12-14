@@ -5,7 +5,7 @@
 [ -e /sys/firmware/devicetree/base/chosen/linux,fdt-handoff ] || exit 0
 early=${2:?early generator directory}
 for unit in wpa_supplicant@wlan0.service tb373fu-boot-ok.service \
-    tb373fu-cpu-policy.service tb373fu-denial.service tb373fu-display.service \
+    tb373fu-cpu-policy.service tb373fu-larks.service tb373fu-display.service \
     tb373fu-hardware-ready.service tb373fu-lowpower.service \
     tb373fu-offline-ufbc-selftest.service; do
     ln -sf /dev/null "$early/$unit"

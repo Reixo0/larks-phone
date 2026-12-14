@@ -210,7 +210,7 @@ and focus settle.
 ## Webcam devices
 
 `braun-loopback` hands braun's cameras to apps that read a V4L2 webcam,
-such as Android's external camera HAL in Droidloom. It runs as the user,
+such as Android's external camera HAL in LarksDroid. It runs as the user,
 so the user's camera switches apply to it as one app, `braun-loopback`.
 Each `[[camera]]` in `/etc/braun/loopback.toml` names a v4l2loopback
 device and what it carries:

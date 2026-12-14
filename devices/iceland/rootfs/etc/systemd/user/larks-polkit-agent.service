@@ -1,0 +1,15 @@
+[Unit]
+Description=Larks authentication agent
+PartOf=larks-session.target
+After=graphical-session-pre.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/larks-polkit-agent
+Restart=on-failure
+RestartSec=1s
+TimeoutStopSec=5s
+UMask=0077
+
+[Install]
+WantedBy=larks-session.target

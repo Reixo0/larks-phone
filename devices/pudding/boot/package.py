@@ -59,7 +59,7 @@ def ramdisk(args, release_name, listing):
             shutil.copyfile(src, root / "bin" / name)
             (root / "bin" / name).chmod(0o755)
         (root / "bin/sh").symlink_to("busybox")
-        subprocess.run([WORKSPACE / "cross/aarch64-linux-gnu-gcc-droidloom",
+        subprocess.run([WORKSPACE / "cross/aarch64-linux-gnu-gcc-larksdroid",
                         f"--sysroot={WORKSPACE / 'cross/sysroot'}", "-static", "-Os", "-s",
                         "-o", root / "bin/reboot-to", HERE / "reboot-to.c"], check=True)
         static_arm64(root / "bin/reboot-to")
@@ -126,9 +126,9 @@ def main():
     parser.add_argument("--initramfs-overlay", type=Path,
                         help="diagnostic files from the session scratchpad")
     parser.add_argument("--vault", type=Path,
-                        default=Path(os.environ.get("PHONEWAVE_VAULT", str(WORKSPACE / "device-vault"))) / "pudding")
+                        default=Path(os.environ.get("LARKSPHONE_VAULT", str(WORKSPACE / "device-vault"))) / "pudding")
     parser.add_argument("--output", type=Path,
-                        default=Path.home() / ".cache/phonewave/pudding/rescue")
+                        default=Path.home() / ".cache/larksphone/pudding/rescue")
     args = parser.parse_args()
 
     release = args.release.resolve()

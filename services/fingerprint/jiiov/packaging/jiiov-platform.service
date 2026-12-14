@@ -2,7 +2,7 @@
 Description=Roadstr fingerprint module and FOD gesture setup
 After=systemd-modules-load.service moto70-hardware.service
 Requires=moto70-hardware.service
-Before=denial-moto70.service fprintd.service
+Before=larks-moto70.service fprintd.service
 
 [Service]
 Type=oneshot

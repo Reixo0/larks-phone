@@ -56,14 +56,14 @@ last.
 | Camera | partial | 2026-10-28, devices-155, user | Raw frames through CAMSS at 30 fps; colour orders checked on a chart. braun finds all four cameras; the Camera app is its client, untuned. Main OV50E40 4096x3072 over three C-PHY trios, focus through its DW9785 (OIS off) (user); front OV16A1Q 2304x1728 binned (Quad Bayer) (user); ultrawide OV50D40 4096x3072, a lens chip in the app (user). Auxiliary OV02F10 1600x1200 streams, not in the app. Before devices-155 a switch from the ultrawide to the main camera gave no frame about half the time (user): the stopped CSIPHY stayed out of reset. Now 12 of 12 such switches open, and main to ultrawide 6 of 6 |
 | Video decode | not started | | No Iris for Kaanapali |
 | Rotation | works | 2026-10-28, user | steinerd |
-| Light and proximity | partial | probe | steinerd reads them; Denial doesn't use them |
+| Light and proximity | partial | probe | steinerd reads them; Larks doesn't use them |
 | Compass and gyroscope | works | 2026-10-28, devices-141, user | steinerd; Sensors app |
 | Fingerprint | works | 2026-10-30, devices-160, user | Goodix GUM5228, about 220 ms from touch to result. After an early lift, tries fail for about 5 s. The armed sensor's base-update requests get a base, as on stock |
 | Suspend | partial | 2026-10-29, devices-159 | s2idle, woken by the RTC; CX and DDR sleep, XO does not. Wi-Fi reassociates about 8 s after resume. The fingerprint driver refuses suspend while a verify holds the sensor (the test stopped it by hand); nothing suspends the phone on its own yet |
 | Cooling | works | 2026-11-01, devices-169, probe | Fan from its lowest speed at 40 C to full at 80 C, a level every 2 C, from the prime core and GPU sensors; pump on from 70 C, off below 65 C; each CPU cluster throttles from 90 C on any of its CPU, LLC and QMX sensors |
-| Denial | works | 2026-10-28, user | |
+| Larks | works | 2026-10-28, user | |
 | Native apps | works | user | Settings, Sensors |
-| Android apps | works | 2026-10-31, devices-168, user | Droidloom 3732e87; Android ready in 4 s, GLES on freedreno, Play Store; Firefox scrolls and moves its panel smoothly |
+| Android apps | works | 2026-10-31, devices-168, user | LarksDroid 3732e87; Android ready in 4 s, GLES on freedreno, Play Store; Firefox scrolls and moves its panel smoothly |
 | Shoulder triggers | ? | | |
 | RGB light | ? | | |
 
@@ -105,9 +105,9 @@ last.
 | Fingerprint | works | user | UFF driver |
 | Suspend | not started | | |
 | Cooling | ? | | |
-| Denial | works | user | |
+| Larks | works | user | |
 | Native apps | works | user | Calls (calls mocked), Camera, Messages, Settings |
-| Android apps | works | user | Droidloom |
+| Android apps | works | user | LarksDroid |
 
 ## roadstr: Motorola Edge 70 (Eliza)
 
@@ -147,9 +147,9 @@ last.
 | Fingerprint | not started | | JIIOV JV0307. Worked on the 6.6 vendor kernel; what to port and where: `services/fingerprint/jiiov/README.md` |
 | Suspend | ? | | |
 | Cooling | works | devices-12, probe | battmgr cooling device, checked with emulated temperatures |
-| Denial | works | user | |
+| Larks | works | user | |
 | Native apps | works | 2026-10-28, devices-14, user | |
-| Android apps | works | user | Droidloom with its power HAL |
+| Android apps | works | user | LarksDroid with its power HAL |
 
 ## iceland: OnePlus Pad 4 (SM8850)
 
@@ -189,9 +189,9 @@ last.
 | Fingerprint | none | | |
 | Suspend | broken | 2026-10-31, devices-14, probe | Each boot ends at `PM: suspend entry (deep)` and the tablet boots again |
 | Cooling | ? | | GPU thermal service installed |
-| Denial | works | user | |
+| Larks | works | user | |
 | Native apps | works | 2026-10-28, devices-14, user | |
-| Android apps | works | user | Droidloom |
+| Android apps | works | user | LarksDroid |
 | Pen | ? | | |
 | Keyboard cover | ? | | |
 
@@ -233,7 +233,7 @@ last.
 | Fingerprint | not started | | |
 | Suspend | not started | | |
 | Cooling | not started | | |
-| Denial | works | user | |
+| Larks | works | user | |
 | Native apps | works | | Settings, through panvk |
 | Android apps | ? | | |
 | Pen | partial | devices-43 | Registered; coordinates not transformed |
@@ -278,6 +278,6 @@ last.
 | Fingerprint | ? | | |
 | Suspend | ? | | |
 | Cooling | ? | | |
-| Denial | works | 2026-11-01, user | |
+| Larks | works | 2026-11-01, user | |
 | Native apps | works | 2026-11-01, user | Settings joins Wi-Fi |
 | Android apps | ? | | |

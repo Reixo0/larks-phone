@@ -1,10 +1,10 @@
 #!/usr/bin/python3
-"""Make the uff libfprint source archive: upstream pin, Phonewave patches, uff driver.
+"""Make the uff libfprint source archive: upstream pin, LarksPhone patches, uff driver.
 The driver serves every UFF1 phone; the argument names the phone whose cache gets it."""
 from pathlib import Path
 import gzip,hashlib,io,json,os,shlex,subprocess,sys,tarfile,tempfile
 SRC=Path(__file__).resolve().parents[1]
-CACHE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'phonewave'
+CACHE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'larksphone'
 DEVICE=sys.argv[1] if len(sys.argv)>1 else 'aston'
 assert DEVICE in ('aston','nx809j'),'unknown phone'
 OUT=CACHE/DEVICE/'fingerprint/libfprint'

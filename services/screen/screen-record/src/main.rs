@@ -1,4 +1,4 @@
-//! Records the screen of a Denial device into `~/Videos/Screen recordings`.
+//! Records the screen of a Larks device into `~/Videos/Screen recordings`.
 //!
 //! `screen-record` (or `screen-record toggle`) starts a recording, or stops
 //! the one running; `screen-record stop` only stops. One recording runs at a

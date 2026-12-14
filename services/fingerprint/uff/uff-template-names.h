@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 static int gp_name(const char *path,char name[80])
 {
-    const char prefix[]="/denial-fingerprint/uff/";
+    const char prefix[]="/larks-fingerprint/uff/";
     if (!memchr(path,0,256) || strncmp(path,prefix,sizeof(prefix)-1)) {errno=EACCES;return -1;}
     const char *id=path+sizeof(prefix)-1;
     if (!strcmp(id,"global_finger.db") || !strcmp(id,"global_finger.db.bak") || !strcmp(id,"global_finger.db.bak.bak")) {

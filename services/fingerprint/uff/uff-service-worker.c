@@ -17,7 +17,7 @@ static int uff_service_database(struct qcomtee_object *root,struct qcomtee_objec
 {
     uint32_t group[0x100/4]={2,2002};
     group[0x30/4]=941002;
-    memcpy((char *)group+0x34,"/denial-fingerprint/uff",sizeof("/denial-fingerprint/uff"));
+    memcpy((char *)group+0x34,"/larks-fingerprint/uff",sizeof("/larks-fingerprint/uff"));
     if (uff_command(root,app,group,sizeof(group))) return -1;
     uint32_t list[0x98/4]={2,2018};
     if (uff_command(root,app,list,sizeof(list))) return -1;

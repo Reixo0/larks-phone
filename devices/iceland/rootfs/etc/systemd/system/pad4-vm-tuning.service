@@ -1,7 +1,7 @@
 [Unit]
 Description=Pad4 measured shared-memory allocation policy
 After=systemd-sysctl.service
-Before=pad4-denial.service
+Before=pad4-larks.service
 
 [Service]
 Type=oneshot

@@ -5,7 +5,7 @@ Before=network.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/phonewave/tb373fu-usb
+ExecStart=/usr/lib/larksphone/tb373fu-usb
 RemainAfterExit=yes
 TimeoutStartSec=35
 

@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.larks
+Exec=/opt/larks/pad4-never-allow-20261024/native/larks-portal --dialog-bundle /opt/larks/pad4-never-allow-20261024/polkit
+SystemdService=larks-portal.service

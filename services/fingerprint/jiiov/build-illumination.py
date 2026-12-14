@@ -7,11 +7,11 @@ from pathlib import Path
 import subprocess
 
 PW = Path(__file__).resolve().parent
-CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'phonewave'
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'larksphone'
 OUT = CACHE / 'roadstr/fingerprint-native2'
-SYSROOT = Path('/mnt/development/denial-os/cross/sysroot')
+SYSROOT = Path('/mnt/development/larks-os/cross/sysroot')
 XML = Path('/usr/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml')
-INSETS = Path('/mnt/development/denial-os/denial/compositor/protocol/denial-insets-v1.xml')
+INSETS = Path('/mnt/development/larks-os/larks/compositor/protocol/larks-insets-v1.xml')
 
 
 def main():
@@ -19,13 +19,13 @@ def main():
     for mode, name in [('client-header', 'xdg-shell-client-protocol.h'),
                        ('private-code', 'xdg-shell-protocol.c')]:
         subprocess.run(['wayland-scanner', mode, str(XML), str(OUT / name)], check=True)
-    for mode, name in [('client-header', 'denial-insets-client-protocol.h'),
-                       ('private-code', 'denial-insets-protocol.c')]:
+    for mode, name in [('client-header', 'larks-insets-client-protocol.h'),
+                       ('private-code', 'larks-insets-protocol.c')]:
         subprocess.run(['wayland-scanner', mode, str(INSETS), str(OUT / name)], check=True)
     command = ['aarch64-linux-gnu-gcc', f'--sysroot={SYSROOT}', '-O2', '-Wall',
                '-Wextra', '-Werror', f'-I{OUT}', f'-I{SYSROOT}/usr/include',
                str(PW / 'illumination-test.c'),
-               str(OUT / 'xdg-shell-protocol.c'), str(OUT / 'denial-insets-protocol.c'), f'-L{SYSROOT}/usr/lib',
+               str(OUT / 'xdg-shell-protocol.c'), str(OUT / 'larks-insets-protocol.c'), f'-L{SYSROOT}/usr/lib',
                f'-L{SYSROOT}/lib', f'-Wl,-rpath-link,{SYSROOT}/usr/lib',
                f'-Wl,-rpath-link,{SYSROOT}/lib', '-lwayland-client',
                '-o', str(OUT / 'illumination-test')]
@@ -36,7 +36,7 @@ def main():
     inputs = [PW / 'illumination-test.c', PW / 'diagnostic-ui.h',
               Path(__file__).resolve(), XML, INSETS]
     inputs += [OUT / name for name in ['xdg-shell-protocol.c', 'xdg-shell-client-protocol.h']]
-    inputs += [OUT / name for name in ['denial-insets-protocol.c', 'denial-insets-client-protocol.h']]
+    inputs += [OUT / name for name in ['larks-insets-protocol.c', 'larks-insets-client-protocol.h']]
     inputs += [SYSROOT / name for name in ['usr/lib/libwayland-client.so', 'usr/lib/libffi.so.8', 'lib/libc.so.6']]
     manifest = {
         'command': command,

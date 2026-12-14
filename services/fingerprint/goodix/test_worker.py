@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix="goodix-worker-test-") as directory:
     ], check=True)
     subprocess.run([str(binary)], check=True)
 
-    dependencies = Path(os.environ.get("PHONEWAVE_DEPENDENCIES", str(Path.home() / ".cache/phonewave/src")))
+    dependencies = Path(os.environ.get("LARKSPHONE_DEPENDENCIES", str(Path.home() / ".cache/larksphone/src")))
     includes = [dependencies / "quic-teec/libqcomtee/include"]
     includes += [dependencies / "minkipc/listeners/libfsservice" / p for p in ("fs", "gpfs", "cmn")]
     storage_binary = Path(directory) / "test-storage"

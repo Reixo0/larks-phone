@@ -18,7 +18,7 @@ from pathlib import Path
 DEFAULT_SOURCE = Path(__file__).resolve().parent / "init.c"
 DEFAULT_OUTPUT = (
     Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    / "phonewave/aston/firstboot"
+    / "larksphone/aston/firstboot"
 )
 
 

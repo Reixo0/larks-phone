@@ -4,7 +4,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 pkg=${1:?package}
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/phonewave/roadstr
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/larksphone/roadstr
 [ -n "${2:-}" ] && export MOTO70_KERNEL_SUFFIX=$2
 conf=$(mktemp)
 trap 'rm -f "$conf"' EXIT

@@ -5,7 +5,7 @@ case "${1:---check}" in
   --check|--reboot) action=${1:---check} ;;
   *) echo 'Usage: tools/moto70-reboot [--check|--reboot]' >&2; exit 2 ;;
 esac
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/phonewave/roadstr
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/larksphone/roadstr
 mkdir -p "$cache"
 audit_dir=$(mktemp -d "$cache/reboot-check.XXXXXX")
 # The rescue initramfs's dropbear makes new host keys every boot.

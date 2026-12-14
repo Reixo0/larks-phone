@@ -1,6 +1,6 @@
 # Services
 
-Daemons and drivers that give Denial one hardware capability, grouped by that
+Daemons and drivers that give Larks one hardware capability, grouped by that
 capability. Each project directory is self-contained, with its own build,
 tests, packaging and README.
 
@@ -11,14 +11,14 @@ tests, packaging and README.
 | [`memory/zram-swap`](memory/zram-swap) | Compressed swap in RAM, sized from the installed memory | any |
 | [`boot/slot-success`](boot/slot-success) | Marks the Linux slot booted successfully once the boot has proved itself, so the bootloader keeps booting it | any A/B Qualcomm |
 | [`wallpaper/wallpaper-depth`](wallpaper/wallpaper-depth) | Cuts the wallpaper's subject out so the lock screen clock sits behind it | any with Vulkan |
-| [`screen/screen-record`](screen/screen-record) | Records the screen; Denial's shade starts and stops it | any with GBM and EGL |
+| [`screen/screen-record`](screen/screen-record) | Records the screen; Larks's shade starts and stops it | any with GBM and EGL |
 | [`power/ledger`](power/ledger) | Books where the battery goes, per screen state, hour and build | any with a battery |
 | [`fingerprint/jiiov`](fingerprint/jiiov) | JIIOV JV0307 optical fingerprint | `roadstr` |
 | [`fingerprint/uff`](fingerprint/uff) | OPLUS UFF (Goodix G7s) optical fingerprint | `aston` |
 | [`modem/qmi-tools`](modem/qmi-tools) | Small QMI clients for cellular bring-up | `aston` |
 | [`camera/braun`](camera/braun) | Finds the cameras and gives apps previews and photos, raw to JPEG in its own pipeline | any with qcom-camss |
 | [`sensors/steinerd`](sensors/steinerd) | Orientation, motion, compass, light and proximity from the Snapdragon Sensor Core | `nx809j`, `pudding` |
-| [`sensors/hexagonrpcd`](sensors/hexagonrpcd) | Serves the ADSP's sensor drivers their configuration: linux-msm's hexagonrpcd with Phonewave's patches | `nx809j`, `pudding` |
+| [`sensors/hexagonrpcd`](sensors/hexagonrpcd) | Serves the ADSP's sensor drivers their configuration: linux-msm's hexagonrpcd with LarksPhone's patches | `nx809j`, `pudding` |
 | [`modem/dmail`](modem/dmail) | Modem service replacing ModemManager: SIM, registration, data, SMS | `aston`, `roadstr` |
 
 A service that works on any device never hard-codes one. It reads

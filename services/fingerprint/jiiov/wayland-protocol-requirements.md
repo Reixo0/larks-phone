@@ -47,12 +47,12 @@ can query (for example, optional libfprint properties exposed through fprintd).
 The compositor maps that geometry to its output; readiness and screen-off
 transitions remain part of the Wayland session protocol.
 
-The implementation is now in Denial's
-`compositor/protocol/denial-fingerprint-v1.xml` and
-`compositor/src/bin/deniald/fingerprint_presentation.rs`. Physical capture and
+The implementation is now in Larks's
+`compositor/protocol/larks-fingerprint-v1.xml` and
+`compositor/src/bin/larksd/fingerprint_presentation.rs`. Physical capture and
 trusted unlock succeeded. The user requested that Flutter own all rendering
 and transitions after the native-painted version caused display corruption.
 The DMA-BUF is now an external texture in Flutter's secure stage, with a
 layout acknowledgement and subsequent scanout gate, a short black idle hold
 for retries, and an authenticated fade to home. See
-`investigation/denial-fingerprint2/` for the replacement validation.
+`investigation/larks-fingerprint2/` for the replacement validation.

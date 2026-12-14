@@ -37,7 +37,7 @@ make check
 sudo make install
 ```
 
-Enable it on devices that need it. Phonewave device trees do this under
+Enable it on devices that need it. LarksPhone device trees do this under
 `devices/<codename>/rootfs/`; elsewhere:
 
 ```sh

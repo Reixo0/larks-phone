@@ -2,14 +2,14 @@
 """Install the new versioned module directory without loading any module."""
 import argparse,hashlib,io,json,os,re,shlex,subprocess,tarfile
 from pathlib import Path
-STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'phonewave/aston/kernel'
+STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'larksphone/aston/kernel'
 SSH=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=5','aston']
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--generation',type=int,default=27)
 GENERATION=parser.parse_args().generation
 assert 27<=GENERATION<=999
 RELEASE=f'7.3.0-devices{GENERATION}-aston'
-SOURCE=Path(f'/mnt/development/denial-os/linux-perpetua-build/releases/devices-{GENERATION}-aston/modules-root/lib/modules')/RELEASE
+SOURCE=Path(f'/mnt/development/larks-os/linux-perpetua-build/releases/devices-{GENERATION}-aston/modules-root/lib/modules')/RELEASE
 REMOTE=r'''
 from pathlib import Path
 import hashlib,io,json,sys,tarfile

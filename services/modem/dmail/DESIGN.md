@@ -476,9 +476,9 @@ its stub; NetworkManager then hands Wi-Fi DNS to resolved by itself. On aston
 the image masked resolved on 28 May, with no reason recorded; the mask was
 removed on 2026-10-25.
 
-## Denial and apps
+## Larks and apps
 
-- Denial's shell gets a dmail backend next to its ModemManager one, picked by
+- Larks's shell gets a dmail backend next to its ModemManager one, picked by
   which bus name exists, the way `NetworkService` picks NetworkManager or iwd.
   `MobileNetworkSnapshot` gains the network type; the ModemManager backend
   fills it from `AccessTechnologies`. The data tile calls `Data1.SetEnabled`,
@@ -491,7 +491,7 @@ removed on 2026-10-25.
   login. It sleeps on D-Bus, wakes on `MessageReceived`, and posts the
   notification through `org.freedesktop.Notifications`. Tapping it opens
   Messages. dmail itself never notifies.
-- Calls (denial-apps `apps/calls`) places and follows calls with
+- Calls (larks-apps `apps/calls`) places and follows calls with
   `org.dmail.Voice1` and shows its call log. Like Messages, a background
   service, calls-manager (`services/modem/calls-manager`), rings on an
   incoming call and posts it as a notification.

@@ -9,7 +9,7 @@ filters sched_setattr whole, uclamp included.
 """
 from pathlib import Path
 import json,os,shlex,subprocess
-STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'phonewave/nx809j/fingerprint'
+STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'larksphone/nx809j/fingerprint'
 SSH=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=5','nx809j']
 library=json.loads((STATE/'libfprint/build-manifest.json').read_text())
 config=f'''[Service]

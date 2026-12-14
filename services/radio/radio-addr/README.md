@@ -43,6 +43,6 @@ sudo make install
 ```
 
 The tests need `sha256sum`; `make check` also runs `shellcheck`. Enable it on
-devices that need it. Phonewave device trees do this under
+devices that need it. LarksPhone device trees do this under
 `devices/<codename>/rootfs/`: the Wi-Fi udev rule and a
 `bluetooth.target.wants/radio-addr-bluetooth.service` link.

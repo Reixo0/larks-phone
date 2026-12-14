@@ -60,5 +60,5 @@ actual = {str(p.relative_to('/')) for p in (Path('/usr/lib/modules')/os.uname().
 assert actual == expected
 result['modules_manifest_sha256'] = sha(manifest)
 result['module_files_verified'] = len(expected)
-result['denial'] = subprocess.run(['systemctl','is-active','pad4-denial.service'],capture_output=True,text=True).stdout.strip()
+result['larks'] = subprocess.run(['systemctl','is-active','pad4-larks.service'],capture_output=True,text=True).stdout.strip()
 print(json.dumps(result,indent=2),flush=True)

@@ -172,7 +172,7 @@ retry_sequence (void)
         }
       g_assert_null (self->worker);
       g_assert_null (self->control);
-      /* fprintd retries an early lift in-place; Denial releases and claims
+      /* fprintd retries an early lift in-place; Larks releases and claims
        * again following a terminal match or rejection. Exercise both. */
       if (codes[attempt] != 3)
         {

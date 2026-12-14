@@ -23,7 +23,7 @@ class Fixture:
         self.process = self.proc / '321'
         (self.process / 'fd').mkdir(parents=True)
         (self.process / 'net').mkdir()
-        (self.process / 'exe').symlink_to('/synthetic/deniald')
+        (self.process / 'exe').symlink_to('/synthetic/larksd')
         (self.process / 'root').symlink_to('/')
         fields = ['S'] + ['0'] * 18 + ['1234']
         (self.process / 'stat').write_text('321 (odd ) comm) ' + ' '.join(fields))
@@ -111,7 +111,7 @@ class ListenerTests(unittest.TestCase):
     def test_wrong_executable_rejected(self):
         (self.f.process / 'exe').unlink()
         (self.f.process / 'exe').symlink_to('/synthetic/unrelated')
-        with self.assertRaisesRegex(ValueError, 'not deniald'):
+        with self.assertRaisesRegex(ValueError, 'not larksd'):
             self.f.inspect()
 
     def test_foreign_owner_socket_rejected(self):

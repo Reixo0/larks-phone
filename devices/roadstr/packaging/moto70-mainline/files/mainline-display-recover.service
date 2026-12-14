@@ -4,7 +4,7 @@ Documentation=file:///usr/share/doc/moto70-mainline/README
 ConditionKernelVersion=>=7
 DefaultDependencies=no
 After=systemd-udevd.service
-Before=sysinit.target systemd-backlight@backlight:ae94000.dsi.0.service denial-mainline.service
+Before=sysinit.target systemd-backlight@backlight:ae94000.dsi.0.service larks-mainline.service
 
 [Service]
 Type=oneshot

@@ -13,7 +13,7 @@ import tempfile
 import time
 
 PW = Path(__file__).resolve().parents[4] / 'services/fingerprint/jiiov'
-CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'phonewave'
+CACHE = Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'larksphone'
 UPSTREAM = '80a4b5ec612892c5c056c48dddaa561452cf37ec'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--evidence-dir', type=Path, default=CACHE / 'roadstr/fingerprint-evidence')
@@ -26,7 +26,7 @@ args.output_dir.mkdir(parents=True, exist_ok=True)
 SPEC = importlib.util.spec_from_file_location('optical', Path(__file__).with_name('run-optical-test.py'))
 optical = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(optical)
-# Upstream libfprint at UPSTREAM plus the phonewave patches, prepared on demand.
+# Upstream libfprint at UPSTREAM plus the larksphone patches, prepared on demand.
 source = CACHE / 'src/libfprint'
 if not source.exists():
     source.parent.mkdir(parents=True, exist_ok=True)

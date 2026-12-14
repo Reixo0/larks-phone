@@ -9,7 +9,7 @@ One directory per device, named after the board in the kernel device tree
 ├── rootfs/       files installed on the device, at the same path
 ├── boot/         boot image packaging and init_boot sources
 ├── packaging/    pacman packages (roadstr)
-├── tools/        host scripts: kernel install, reboot checks, Denial deployment
+├── tools/        host scripts: kernel install, reboot checks, Larks deployment
 └── README.md     how to package and install for this device
 ```
 

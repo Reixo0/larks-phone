@@ -10,7 +10,7 @@ ACTION=="add", SUBSYSTEM=="platform", KERNEL=="3d00000.gpu|3d6a000.gmu", ATTR{po
 
 # simple_ondemand samples every 50 ms, too late for 120 Hz touch and
 # animation bursts, and a frame that misses its vblank lowers the load it
-# sees. Hold a floor between interactions. While the user interacts, Denial
+# sees. Hold a floor between interactions. While the user interacts, Larks
 # raises the floor to the highest operating point and restores it after its
 # hold time, so the video group may write it.
 ACTION=="add", SUBSYSTEM=="devfreq", KERNEL=="3d00000.gpu", ATTR{min_freq}="900000000", \

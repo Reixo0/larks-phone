@@ -2,7 +2,7 @@
 Description=NYX Aston mainline temperature sensors
 ConditionPathIsDirectory=/usr/lib/modules/%v
 After=local-fs.target systemd-modules-load.service
-Before=denial.service
+Before=larks.service
 
 [Service]
 Type=oneshot

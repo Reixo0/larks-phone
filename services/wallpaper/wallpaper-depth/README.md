@@ -1,11 +1,11 @@
 # wallpaper-depth
 
-Cuts the subject out of a wallpaper so the Denial lock screen can draw its
+Cuts the subject out of a wallpaper so the Larks lock screen can draw its
 clock behind it. Two models run as native Vulkan compute through wgpu:
 BiRefNet_lite finds the subject and Depth Anything V2 Small keeps only the
 parts of it in front. On the Ace 3 (Adreno 740) a mask takes about 2.2 s.
 
-Denial runs it in the background when the wallpaper picker closes, if
+Larks runs it in the background when the wallpaper picker closes, if
 `wallpaper-depth` is on `PATH`. Without the package the lock screen draws no
 cut; there is no setting.
 
@@ -15,7 +15,7 @@ cut; there is no setting.
 wallpaper-depth mask WALLPAPER
 ```
 
-writes to `$XDG_CACHE_HOME/denial/wallpaper-depth/` (`~/.cache` when unset):
+writes to `$XDG_CACHE_HOME/larks/wallpaper-depth/` (`~/.cache` when unset):
 
 | File | Content |
 |---|---|
@@ -53,7 +53,7 @@ subject's edge moved on at most 0.2% of its pixels; the time was the same.
 Cross-build for an Arch Linux ARM phone against the phone-matched sysroot:
 
 ```sh
-sysroot=/mnt/development/denial-os/cross/sysroot
+sysroot=/mnt/development/larks-os/cross/sysroot
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
 export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUSTFLAGS="-C link-arg=--sysroot=$sysroot -C link-arg=-B$sysroot/lib -C link-arg=-Wl,-rpath-link,$sysroot/usr/lib -C link-arg=-Wl,-rpath-link,$sysroot/lib"
 make TARGET=aarch64-unknown-linux-gnu

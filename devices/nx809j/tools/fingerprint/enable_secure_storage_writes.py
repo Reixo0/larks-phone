@@ -20,7 +20,7 @@ import tarfile
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--enable-canonical-authenticated', action='store_true', required=True)
 args = parser.parse_args()
-cache = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'phonewave/nx809j/fingerprint'
+cache = Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'larksphone/nx809j/fingerprint'
 binary = cache/'goodix-secure-storage'
 manifest = json.loads((cache/'secure-storage-manifest.json').read_text())
 payload = binary.read_bytes()

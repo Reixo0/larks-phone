@@ -8,7 +8,7 @@
 # and this prints what the failed boot left. Needs `ssh tb373fu` and the
 # battery at 30% or more.
 #
-# PERPETUA_BUILD, PERPETUA_SOURCE and PHONEWAVE_VAULT override the default
+# PERPETUA_BUILD, PERPETUA_SOURCE and LARKSPHONE_VAULT override the default
 # checkouts next to this one.
 set -euo pipefail
 [[ $# -eq 1 && $1 =~ ^[0-9]+$ ]] || { sed -n 's/^# \{0,1\}//; 2,13p' "$0" >&2; exit 2; }
@@ -16,7 +16,7 @@ n=$1
 top=$(cd "$(dirname "$0")/../../../.." && pwd)
 build=${PERPETUA_BUILD:-$top/linux-perpetua-build}
 source=${PERPETUA_SOURCE:-$top/linux-perpetua}
-vault=${PHONEWAVE_VAULT:-$top/device-vault}/tb373fu
+vault=${LARKSPHONE_VAULT:-$top/device-vault}/tb373fu
 release=7.3.0-devices$n-tb373fu
 dir=$build/releases/devices-$n-tb373fu
 image=$vault/boot/boot_b-devices$n.img

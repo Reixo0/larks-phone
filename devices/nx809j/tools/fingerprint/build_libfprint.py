@@ -7,7 +7,7 @@ until install_fprintd.py.
 """
 from pathlib import Path
 import hashlib,json,os,shlex,subprocess
-STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'phonewave/nx809j/fingerprint'
+STATE=Path(os.environ.get('XDG_CACHE_HOME') or Path.home()/'.cache')/'larksphone/nx809j/fingerprint'
 SSH=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=5','nx809j']
 m=json.loads((STATE/'libfprint/source-manifest.json').read_text());data=Path(m['archive']).read_bytes()
 assert hashlib.sha256(data).hexdigest()==m['archive_sha256']

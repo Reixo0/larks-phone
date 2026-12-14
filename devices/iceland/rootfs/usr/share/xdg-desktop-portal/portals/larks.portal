@@ -1,0 +1,4 @@
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.larks
+Interfaces=org.freedesktop.impl.portal.Settings;org.freedesktop.impl.portal.Access;
+UseIn=Larks;

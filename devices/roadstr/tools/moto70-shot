@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Capture the Moto's Denial output with grim and print the local file path.
+# Capture the Moto's Larks output with grim and print the local file path.
 #   moto70-shot [SCALE]   (relative to the 610x1356 logical output; default 1, 2 = native 1220x2712)
 set -euo pipefail
 scale=${1:-1}
 [[ $scale =~ ^[0-9.]+$ ]] || { echo "usage: $0 [SCALE]" >&2; exit 2; }
-dir=${MOTO70_SHOT_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/phonewave/roadstr/shots}
+dir=${MOTO70_SHOT_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/larksphone/roadstr/shots}
 out=$dir/$(date +%Y%m%d-%H%M%S).png
 mkdir -p -- "$dir"
 ssh -o BatchMode=yes -o StrictHostKeyChecking=yes \

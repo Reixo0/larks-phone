@@ -47,7 +47,7 @@ _Static_assert(offsetof(tz_gpfile_write_req_t,buf)==0x110, "GP write payload ABI
 _Static_assert(offsetof(tz_gpfile_read_rsp_t,buf)==0x0c, "GP read payload ABI");
 static const char *fs_template_name(const char *path, size_t capacity)
 {
-    static const char prefix[]="/droidloom-fingerprint-probe/";
+    static const char prefix[]="/larksdroid-fingerprint-probe/";
     static const char database[]="template_941001";
     if (!memchr(path,0,capacity) || strncmp(path,prefix,sizeof(prefix)-1)) return NULL;
     const char *name=path+sizeof(prefix)-1, *suffix=name;

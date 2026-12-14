@@ -13,18 +13,18 @@ This package adds what the mainline kernel needs:
 - firmware: GPU (SQE, GMU, zap), WPSS and the WCN6750 board data (Wi-Fi),
   ADSP (battery and charger)
   and the Bluetooth patch and NVM from the phone's bluetooth partition;
-- denial-mainline.service, which starts Denial as logix on the mainline
+- larks-mainline.service, which starts Larks as logix on the mainline
   kernel only;
 - ConditionKernelVersion=<7 drop-ins for the units that belong to the 6.6
-  Android kernel stack (moto70-*, denial-moto70, jiiov-*), so the same root
-  still boots the 6.6 kernel. Droidloom is not gated: its cell uses the msm
+  Android kernel stack (moto70-*, larks-moto70, jiiov-*), so the same root
+  still boots the 6.6 kernel. LarksDroid is not gated: its cell uses the msm
   DRM render node and runs on mainline;
 - udev rules: the haptics actuator for hapticd, the GPU power and frequency
   floor (workarounds for open kernel issues) and the USB input limit;
 - mainline-display-recover.service, which resets the display pipeline once
   after the splash takeover (a workaround for an open kernel issue);
 - mainline-boot-success.timer, which marks slot B successful a minute after
-  a clean boot with Denial and SSH running (qbootctl from linux-msm);
+  a clean boot with Larks and SSH running (qbootctl from linux-msm);
   until then the bootloader counts retries down and falls back to slot A;
 - a silent PipeWire sink until the sound card exists and the hardware
   watchdog.
@@ -33,6 +33,6 @@ Wi-Fi power saving stays on. Measured on battery with the screen on, it
 lowers system power by about 0.4 W (0.82 W against 1.23 W); incoming
 packets after an idle period wait up to about 0.7 s for the next DTIM.
 
-The Denial deployment is /var/lib/moto70-denial/mainline-current (a symlink
+The Larks deployment is /var/lib/moto70-larks/mainline-current (a symlink
 to the deployment directory). Point it at a new deployment and restart
-denial-mainline.service to switch.
+larks-mainline.service to switch.

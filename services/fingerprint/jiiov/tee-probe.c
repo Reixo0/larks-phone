@@ -219,7 +219,7 @@ static int storage_diagnostic(int app, uint32_t *count, uint32_t ids[5])
     /* Isolated virtual namespace. Writes require an explicitly supplied
      * private storage directory; existing vendor enrollment is inaccessible.
      */
-    static const char path[]="/droidloom-fingerprint-probe";
+    static const char path[]="/larksdroid-fingerprint-probe";
     const uint32_t capacity=4096;
     int status=1, heap=-1, dma=-1;
     void *mapping=MAP_FAILED;

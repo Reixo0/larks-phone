@@ -18,7 +18,7 @@ The working JIIOV and UFF drivers have the same three parts:
   prints. It talks to the worker over a private pipe protocol.
 - **Native worker**: loads the vendor's signed trusted app unchanged and
   serves its file-system callbacks. Calibration stays read-only.
-- **Presentation client**: asks Denial, through `denial-fingerprint-v1`, to
+- **Presentation client**: asks Larks, through `larks-fingerprint-v1`, to
   light the sensor area while a finger is down, with the screen on or off.
 
 The kernel side (sensor power, reset, IRQ, panel illumination) belongs in
@@ -31,7 +31,7 @@ their SPDX header: the libfprint drivers and workers are LGPL-2.1-or-later,
 like libfprint; code built against kernel UAPI headers is GPL-2.0-only. The
 `libfprint/*.patch` series modifies libfprint and is LGPL-2.1-or-later. Files
 without a header, such as the setup scripts and Python host tests, are MIT
-like the rest of Phonewave.
+like the rest of LarksPhone.
 
 ## Building
 

@@ -2,10 +2,10 @@
 # Fast Moto shell loop for Dart-only changes.
 #
 # Rebuilds only dart_shell's ARM64 release libapp.so and flutter_assets from
-# the live Denial checkout (Flutter's own incremental build cache), stages
+# the live Larks checkout (Flutter's own incremental build cache), stages
 # them on the phone as a new set next to the running one (native, Settings,
 # engine and ICU are hard links to the running set), retargets
-# mainline-current and asks the running deniald to reload its bundle with
+# mainline-current and asks the running larksd to reload its bundle with
 # SIGUSR1. The Wayland session, clients and lock state stay up.
 #
 #   moto70-shell-loop            build + push + activate
@@ -15,19 +15,19 @@
 #   moto70-shell-loop status     selection, running PID and mapped libapp
 #
 # Engine, dart:ui or compositor changes are out of scope: the push warns
-# when the local ARM64 engine differs from the one deniald has mapped, and
+# when the local ARM64 engine differs from the one larksd has mapped, and
 # the new shell runs on the phone's engine.
 # Nothing here rolls back automatically; `activate OLD_ID` is the manual path.
 set -euo pipefail
 
-DENIAL=${DENIAL:-/mnt/development/denial-os/denial}
-FLUTTER=${DENIAL_FLUTTER_SOURCE_ROOT:-/mnt/exty/denial-flutter-fork-3.44.7}
-LOOP=${MOTO70_SHELL_LOOP:-${XDG_CACHE_HOME:-$HOME/.cache}/phonewave/roadstr/shell-loop}
-ARM=${MOTO70_ARM_ENGINE:-$HOME/.cache/denial/flutter-engine/build-arm64/out/denial_linux_arm64_release}
+LARKS=${LARKS:-/mnt/development/larks-os/larks}
+FLUTTER=${LARKS_FLUTTER_SOURCE_ROOT:-/mnt/exty/larks-flutter-fork-3.44.7}
+LOOP=${MOTO70_SHELL_LOOP:-${XDG_CACHE_HOME:-$HOME/.cache}/larksphone/roadstr/shell-loop}
+ARM=${MOTO70_ARM_ENGINE:-$HOME/.cache/larks/flutter-engine/build-arm64/out/larks_linux_arm64_release}
 MOTO_HOST=${MOTO_HOST:-roadstr-wifi} # USB SSH is roadstr
-SETS=/var/lib/moto70-denial
+SETS=/var/lib/moto70-larks
 CURRENT=$SETS/mainline-current
-UNIT=denial-mainline
+UNIT=larks-mainline
 JOBS=$(($(nproc) - 4))
 
 SSH_OPTS=(-o BatchMode=yes -o StrictHostKeyChecking=yes
@@ -45,32 +45,32 @@ engine_view() {
     # flutter assemble wants one engine tree. The ARM gen_snapshot it runs
     # must be the host-executable cross compiler, never the target binary.
     local view=$LOOP/engine-view host
-    host=$(readlink -f "$FLUTTER/engine/src/out/denial_host_release")
+    host=$(readlink -f "$FLUTTER/engine/src/out/larks_host_release")
     rm -rf -- "$view"
-    mkdir -p -- "$view/out/denial_linux_arm64_release"
+    mkdir -p -- "$view/out/larks_linux_arm64_release"
     ln -s -- "$FLUTTER/engine/src/flutter" "$view/flutter"
-    ln -s -- "$host" "$view/out/denial_host_release"
+    ln -s -- "$host" "$view/out/larks_host_release"
     local entry name
     for entry in "$ARM"/*; do
         name=${entry##*/}
         if [[ $name == gen_snapshot ]]; then
-            ln -s -- "$ARM/clang_x64/gen_snapshot" "$view/out/denial_linux_arm64_release/$name"
+            ln -s -- "$ARM/clang_x64/gen_snapshot" "$view/out/larks_linux_arm64_release/$name"
         else
-            ln -s -- "$entry" "$view/out/denial_linux_arm64_release/$name"
+            ln -s -- "$entry" "$view/out/larks_linux_arm64_release/$name"
         fi
     done
 }
 
 build() {
-    local start shell=$DENIAL/dart_shell repository
+    local start shell=$LARKS/dart_shell repository
     start=$(now)
     mkdir -p -- "$LOOP"
     [[ -x $ARM/clang_x64/gen_snapshot && -f $ARM/libflutter_engine.so ]] \
         || die "no ARM64 release engine output at $ARM"
     engine_view
     repository=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["flutter"]["repository"])' \
-        "$DENIAL/prebuilt/flutter-engine/SOURCE_LOCK.json")
-    export CI=true FLUTTER_SUPPRESS_ANALYTICS=true PUB_ENVIRONMENT=denial:moto-local FLUTTER_GIT_URL=$repository
+        "$LARKS/prebuilt/flutter-engine/SOURCE_LOCK.json")
+    export CI=true FLUTTER_SUPPRESS_ANALYTICS=true PUB_ENVIRONMENT=larks:moto-local FLUTTER_GIT_URL=$repository
     if [[ ! -f $shell/.dart_tool/package_config.json \
         || $shell/pubspec.lock -nt $shell/.dart_tool/package_config.json \
         || $shell/pubspec.yaml -nt $shell/.dart_tool/package_config.json ]]; then
@@ -80,8 +80,8 @@ build() {
     fi
     (cd -- "$shell" && "$FLUTTER/bin/flutter" assemble \
         --local-engine-src-path="$LOOP/engine-view" \
-        --local-engine=denial_linux_arm64_release \
-        --local-engine-host=denial_host_release \
+        --local-engine=larks_linux_arm64_release \
+        --local-engine-host=larks_host_release \
         --suppress-analytics --resource-pool-size="$JOBS" --output="$LOOP/assembly" \
         -dTargetFile=lib/main.dart -dBuildMode=release -dTargetPlatform=linux-arm64 \
         -dDartObfuscation=false -dTrackWidgetCreation=true -dTreeShakeIcons=false \
@@ -115,16 +115,16 @@ push() {
 
     (cd -- "$LOOP/assembly" && find flutter_assets -type f -print0 | sort -z \
         | xargs -0 sha256sum | sed 's#  flutter_assets/#  shell/data/flutter_assets/#') >"$LOOP/assets.sha256"
-    python3 - "$id" "$base" "$libapp" "$DENIAL" >"$LOOP/deployment.json" <<'PY'
+    python3 - "$id" "$base" "$libapp" "$LARKS" >"$LOOP/deployment.json" <<'PY'
 import json, subprocess, sys
-ident, base, libapp, denial = sys.argv[1:]
-git = lambda *a: subprocess.check_output(['git', '-C', denial, *a], text=True).strip()
+ident, base, libapp, larks = sys.argv[1:]
+git = lambda *a: subprocess.check_output(['git', '-C', larks, *a], text=True).strip()
 print(json.dumps(dict(id=ident, base=base, libapp_sha256=libapp, source_head=git('rev-parse', 'HEAD'),
     source_status=git('status', '--porcelain=v1'),
     changed='shell/lib/libapp.so and shell/data/flutter_assets from the live checkout (moto70-shell-loop); native, settings, engine and ICU are hard links to base',
     mode='DEVELOPMENT, not release/runtime validated'), indent=2))
 PY
-    git -C "$DENIAL" diff --binary HEAD >"$LOOP/source.patch"
+    git -C "$LARKS" diff --binary HEAD >"$LOOP/source.patch"
 
     moto "set -e; b='$base'; n='$stage'; rm -rf -- \"\$n\"
         mkdir -p \"\$n/shell/lib\" \"\$n/shell/data\"
@@ -156,7 +156,7 @@ activate() {
     pid=$(running_pid)
     previous=$(moto readlink "$CURRENT")
     # A process-directed SIGUSR1 reaches any thread that does not block it;
-    # deniald reads it from a signalfd, so one unmasked thread would end the
+    # larksd reads it from a signalfd, so one unmasked thread would end the
     # session instead of refreshing it.
     result=$(moto "set -e; pid=$pid; test -f '$SETS/$id/shell/lib/libapp.so'
         /proc/\$pid/exe --help 2>/dev/null | grep -Fq 'Control: SIGUSR1 safely refreshes the embedded Flutter bundle in process.' || { echo nosupport; exit; }
@@ -174,14 +174,14 @@ activate() {
         echo \"\${line:-pending}\"
         awk '\$6 ~ /libapp\\.so\$/ { print \$6 }' /proc/\$pid/maps | sort -u")
     case $result in
-        nosupport*) die "running deniald $pid predates in-process bundle refresh; nothing changed" ;;
-        unmasked*) die "deniald $pid has a thread that does not block SIGUSR1 (${result#unmasked }); nothing changed" ;;
+        nosupport*) die "running larksd $pid predates in-process bundle refresh; nothing changed" ;;
+        unmasked*) die "larksd $pid has a thread that does not block SIGUSR1 (${result#unmasked }); nothing changed" ;;
     esac
     printf '%s\n' "$result"
     if grep -Fq "$SETS/$id/shell/lib/libapp.so" <<<"$result"; then
-        printf 'active: %s in deniald %s (%s); previous selection: %s\n' "$id" "$pid" "$(elapsed "$start")" "$previous"
+        printf 'active: %s in larksd %s (%s); previous selection: %s\n' "$id" "$pid" "$(elapsed "$start")" "$previous"
     else
-        printf 'selected %s, but deniald %s does not map it yet (screen off or refresh still draining?); previous selection: %s\n' \
+        printf 'selected %s, but larksd %s does not map it yet (screen off or refresh still draining?); previous selection: %s\n' \
             "$id" "$pid" "$previous"
     fi
 }
@@ -189,7 +189,7 @@ activate() {
 status() {
     local pid
     pid=$(running_pid)
-    moto "readlink '$CURRENT'; echo deniald $pid; awk '\$6 ~ /lib(app|flutter_engine)\\.so\$/ { print \$6 }' /proc/$pid/maps | sort -u | xargs sha256sum"
+    moto "readlink '$CURRENT'; echo larksd $pid; awk '\$6 ~ /lib(app|flutter_engine)\\.so\$/ { print \$6 }' /proc/$pid/maps | sort -u | xargs sha256sum"
 }
 
 case ${1:-all} in

@@ -2,7 +2,7 @@
 
 linux-msm's [hexagonrpc](https://github.com/linux-msm/hexagonrpc), the
 FastRPC server that hands the ADSP's sensor drivers their configuration when
-the ADSP starts, built for the phones with Phonewave's patches. steinerd
+the ADSP starts, built for the phones with LarksPhone's patches. steinerd
 needs it running from boot on every phone whose sensors live on the ADSP.
 
 ## Patches
@@ -17,8 +17,8 @@ Needs git, meson, ninja and the `aarch64-linux-gnu` cross compiler; the cross
 file links against the workspace sysroot.
 
 ```sh
-git clone https://github.com/linux-msm/hexagonrpc ~/.cache/phonewave/src/hexagonrpc
-./build-aarch64.sh ~/.cache/phonewave/src/hexagonrpc ~/.cache/phonewave/<codename>/hexagonrpc
+git clone https://github.com/linux-msm/hexagonrpc ~/.cache/larksphone/src/hexagonrpc
+./build-aarch64.sh ~/.cache/larksphone/src/hexagonrpc ~/.cache/larksphone/<codename>/hexagonrpc
 ```
 
 The script exports upstream commit `da7a374` from the clone, applies the

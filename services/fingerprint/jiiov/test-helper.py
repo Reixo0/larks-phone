@@ -223,7 +223,7 @@ class Results(unittest.TestCase):
                 "print('unload ancapp64: ioctl=0 errno=0 result=0')\n")
             ui.chmod(0o700); native.chmod(0o700)
             with patch.object(helper, 'PRESENTATION', str(ui)), patch.object(helper, 'PROBE', str(native)), \
-                 patch.object(helper, 'RUNTIME', root), patch.dict(os.environ, {'JIIOV_DENIAL_UI':'1'}), \
+                 patch.object(helper, 'RUNTIME', root), patch.dict(os.environ, {'JIIOV_LARKS_UI':'1'}), \
                  contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(helper.run_locked('verify', None), (0,42))
                 self.assertEqual(output.getvalue().splitlines(), ['JFP1 power 0','JFP1 power 1','JFP1 power 0'])
@@ -249,7 +249,7 @@ class Results(unittest.TestCase):
                 "finish()\n")
             ui.chmod(0o700); native.chmod(0o700)
             with patch.object(helper, 'PRESENTATION', str(ui)), patch.object(helper, 'PROBE', str(native)), \
-                 patch.object(helper, 'RUNTIME', root), patch.dict(os.environ, {'JIIOV_DENIAL_UI':'1'}), \
+                 patch.object(helper, 'RUNTIME', root), patch.dict(os.environ, {'JIIOV_LARKS_UI':'1'}), \
                  contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(helper.run_locked('verify', None), (3,0))
                 self.assertFalse(capture.exists())

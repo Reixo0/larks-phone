@@ -1,4 +1,4 @@
-# Repartition: room for Denial beside Android
+# Repartition: room for Larks beside Android
 
 These tools shrank Android's `userdata` and added a `linux` partition at
 the end of `sda` while Android kept running. They need KernelSU root over
@@ -21,9 +21,9 @@ on the partition itself it is encrypted.
 ## Build
 
 ```sh
-mkdir -p ~/.cache/phonewave/pudding/repartition
+mkdir -p ~/.cache/larksphone/pudding/repartition
 aarch64-linux-gnu-gcc -static -O2 -Wall \
-  -o ~/.cache/phonewave/pudding/repartition/f2fs-resize f2fs-resize.c
+  -o ~/.cache/larksphone/pudding/repartition/f2fs-resize f2fs-resize.c
 ```
 
 ## Steps
