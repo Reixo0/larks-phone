@@ -12,14 +12,19 @@
 #include <stdbool.h>
 #include <limits.h>
 #include <sys/prctl.h>
+#include <sched.h>
+#include <dirent.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 
-/* A verification without a match leaves its worker warm for the next
- * attempt's bridge, which connects here; root-only directory. */
+/* A verification leaves its worker warm for the next attempt's bridge,
+ * which connects here; root-only directory. As in stock, the trusted app
+ * stays loaded and the sensor initialised, asleep between attempts; the
+ * worker leaves only when stopped or on an error, and the next attempt
+ * then starts cold. */
 #define GOODIX_WARM_DIRECTORY "/run/nx809j-fingerprint"
 #define GOODIX_WARM_SOCKET GOODIX_WARM_DIRECTORY "/verify.sock"
-#define GOODIX_WARM_MS 5000
+#define GOODIX_WARM_MS (7LL*24*3600*1000)
 
 static volatile sig_atomic_t worker_stopping;
 static int worker_control_fd=STDIN_FILENO;
@@ -39,6 +44,13 @@ struct worker_device {
     bool powered,cleanup_ok;
 };
 
+static int64_t microseconds(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC,&now)) return -1;
+    return (int64_t)now.tv_sec*1000000+now.tv_nsec/1000;
+}
+
 static int64_t milliseconds(void)
 {
     struct timespec now;
@@ -49,7 +61,7 @@ static int64_t milliseconds(void)
 static int worker_exchange(void *opaque,uint32_t *packet,size_t size)
 {
     struct worker_device *d=opaque;
-    int64_t started=milliseconds();
+    int64_t started=milliseconds(),t0=microseconds(),t1,t2,t3;
     worker_heartbeat();
     if (!goodix_wire_valid(packet,size) || size>2u*1024*1024) return -EPROTO;
     uint32_t request[16]={0},request_out[16]={0},response[16]={0};
@@ -63,17 +75,21 @@ static int worker_exchange(void *opaque,uint32_t *packet,size_t size)
     memcpy(request+4,&ms,8);
     struct qcomtee_param p[]={in(request,64),in(response,64),in(offsets,16),in(&is64,4),
         out(request_out,64),out(response,64),obj(d->primary),obj(NULL),obj(NULL),obj(NULL)};
+    t1=microseconds();
     int ret=invoke(d->app,"Goodix worker command",0,p,10);
+    t2=microseconds();
     if (!ret && p[5].ubuf.size!=64) ret=-EPROTO;
     if (!ret) {
         memcpy(packet,mapping,size);
         ret=response[7]?(int32_t)response[7]:(int32_t)packet[3];
     }
     int64_t finished=milliseconds();
-    fprintf(stderr,"Goodix worker target=%u command=%u status=%d duration_ms=%lld\n",packet[1],packet[2],ret,
-        (long long)(started>=0 && finished>=started ? finished-started : -1));
     explicit_bzero(mapping,2u*1024*1024);
     explicit_bzero(request_out,sizeof(request_out));
+    t3=microseconds();
+    fprintf(stderr,"Goodix worker target=%u command=%u status=%d duration_ms=%lld prep_us=%lld invoke_us=%lld clear_us=%lld cpu=%d\n",
+        packet[1],packet[2],ret,(long long)(started>=0 && finished>=started ? finished-started : -1),
+        (long long)(t1-t0),(long long)(t2-t1),(long long)(t3-t2),sched_getcpu());
     return ret;
 }
 
@@ -298,7 +314,7 @@ static int worker_rest(struct worker_device *d,FILE *records)
         else if (now<0 || now>=deadline) ret=-ETIMEDOUT;
         if (ret) break;
         struct pollfd p[2]={{.fd=listener,.events=POLLIN},{.fd=d->control,.events=POLLIN}};
-        int ready=poll(p,2,deadline-now>1000?1000:(int)(deadline-now));
+        int ready=poll(p,2,deadline-now>60000?60000:(int)(deadline-now));
         if (ready<0 && errno==EINTR) continue;
         if (ready<0 || p[1].revents&(POLLERR|POLLNVAL)) {ret=ready<0?-errno:-EIO;break;}
         if (p[1].revents&POLLIN) {
@@ -347,8 +363,8 @@ static int worker_run(const char *firmware,const char *operation,uint32_t identi
      * while it waits. */
     if (!status) status=worker_activate(&d);
     if (!status && verify) status=goodix_worker_database(&d.operation);
-    /* An attempt without a match rests and serves the next one; a match,
-     * a cancellation or a failure ends here. */
+    /* Each attempt rests and serves the next one, matched or not; a
+     * cancellation or a failure ends here. */
     while (!status && verify) {
         if (fprintf(records,"UFW1 standby\n")<0 || fflush(records)) status=-EPIPE;
         if (!status) {
@@ -380,6 +396,24 @@ static int worker_run(const char *firmware,const char *operation,uint32_t identi
 
 #include "goodix-resident.h"
 
+/* The trusted app runs on the calling core: stock runs its fingerprint
+ * service on the big cluster. Keep to the highest-capacity CPUs. */
+static void big_cores(void)
+{
+    cpu_set_t set;CPU_ZERO(&set);
+    unsigned long best=0;
+    for (int pass=0;pass<2;pass++) for (int cpu=0;cpu<CPU_SETSIZE;cpu++) {
+        char path[64];snprintf(path,sizeof(path),"/sys/devices/system/cpu/cpu%d/cpu_capacity",cpu);
+        FILE *f=fopen(path,"re");if (!f) continue;
+        unsigned long capacity=0;int read=fscanf(f,"%lu",&capacity);fclose(f);
+        if (read!=1) continue;
+        if (!pass && capacity>best) best=capacity;
+        if (pass && best && capacity==best) CPU_SET(cpu,&set);
+    }
+    if (CPU_COUNT(&set) && sched_setaffinity(0,sizeof(set),&set))
+        fprintf(stderr,"Goodix worker big-core affinity failed errno=%d\n",errno);
+}
+
 int main(int argc,char **argv)
 {
     bool deleting=argc==4 && !strcmp(argv[1],"delete"),serving=argc==3 && !strcmp(argv[1],"serve");
@@ -408,6 +442,7 @@ int main(int argc,char **argv)
     signal(SIGPIPE,SIG_IGN);
     struct sigaction stop={.sa_handler=stop_worker};sigemptyset(&stop.sa_mask);
     sigaction(SIGTERM,&stop,NULL);sigaction(SIGINT,&stop,NULL);sigaction(SIGHUP,&stop,NULL);
+    big_cores();
     int status;
     if (serving) status=resident_serve(argv[2]);
     else if (getenv("GOODIX_RESIDENT")) status=resident_client(argc,argv,records);

@@ -15,8 +15,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// A verification without a match leaves its worker warm; the next
-/// attempt's bridge connects here (root-only directory).
+/// A verification leaves its worker warm; the next attempt's bridge
+/// connects here (root-only directory).
 const WARM_SOCKET: &str = "/run/nx809j-fingerprint/verify.sock";
 
 static STOP: AtomicBool = AtomicBool::new(false);
@@ -140,6 +140,11 @@ struct Contact {
     rearm: bool,
     suspended: bool,
     pending: Option<bool>,
+    /* A verification goes on when the finger lifts while the image is
+     * still being taken, as stock does ("fast up"): the sensor has
+     * already scanned it. */
+    early: bool,
+    verify: bool,
 }
 impl Contact {
     fn new() -> Self {
@@ -151,6 +156,8 @@ impl Contact {
             rearm: false,
             suspended: false,
             pending: None,
+            early: false,
+            verify: false,
         }
     }
     fn record(&mut self, line: &str, allow_rearm: bool) -> Result<()> {
@@ -166,6 +173,17 @@ impl Contact {
                 self.lifted = true;
             }
             "DFP1 ready 1" if self.state == CState::Presenting => self.state = CState::Ready,
+            "DFP1 lost 1"
+                if self.verify
+                    && !self.stopped
+                    && matches!(self.state, CState::Presenting | CState::Ready) =>
+            {
+                self.state = CState::Finishing;
+                self.released = true;
+                self.stopped = true;
+                self.lifted = true;
+                self.early = true;
+            }
             "DFP1 stopped 1 0" if self.state == CState::Finishing && !self.stopped => {
                 self.stopped = true
             }
@@ -563,6 +581,7 @@ impl Bridge {
             .env("UFF_SUSPEND_PROTOCOL", "1");
         self.contact = Some(Process::spawn(c)?);
         self.c = Contact::new();
+        self.c.verify = self.operation == "verify";
         Ok(())
     }
     fn control(&mut self, line: &str) -> Result<()> {
@@ -762,7 +781,7 @@ impl Bridge {
             self.c.state = CState::Presenting;
             self.contact.as_mut().unwrap().send("present")?;
             self.wait(15, |s| {
-                s.c.state == CState::Ready && s.n.state == NState::Prepared
+                (s.c.state == CState::Ready || s.c.early) && s.n.state == NState::Prepared
             })?;
             let ready = Instant::now();
             self.n.state = NState::Capturing;
@@ -785,12 +804,18 @@ impl Bridge {
             // A verification's answer is the sample's: report it now, and
             // clean up the contact and the secure session after it, together.
             if verify {
-                emit(&format!("result {} {}", sample.code, sample.id))?;
+                // A finger that lifted before the image was complete and did
+                // not match was too short a touch, not a rejection.
+                if self.c.early && sample.code != 0 {
+                    emit("result 3 0")?;
+                } else {
+                    emit(&format!("result {} {}", sample.code, sample.id))?;
+                }
             }
             let reported = Instant::now();
-            // Without a match the next attempt follows: the worker rests
-            // with the sensor up instead of shutting down.
-            let rest = verify && sample.code != 0;
+            // Matched or not, the worker rests with the sensor initialised
+            // and the trusted app loaded for the next attempt, as in stock.
+            let rest = verify;
             self.n.state = NState::Finishing;
             self.n.rest = rest;
             self.native
@@ -815,7 +840,7 @@ impl Bridge {
                     );
                 }
                 let done = Instant::now();
-                eprintln!("goodix timing phase_ms start_to_touch={} touch_to_ready={} capture={} compare={} touch_to_result={} cleanup_after_result={} rested={rest}",touch.duration_since(op_start).as_millis(),ready.duration_since(touch).as_millis(),captured.duration_since(ready).as_millis(),sample_at.duration_since(captured).as_millis(),reported.duration_since(touch).as_millis(),done.duration_since(reported).as_millis());
+                eprintln!("goodix timing phase_ms start_to_touch={} touch_to_ready={} capture={} compare={} touch_to_result={} cleanup_after_result={} rested={rest} early_lift={}",touch.duration_since(op_start).as_millis(),ready.duration_since(touch).as_millis(),captured.duration_since(ready).as_millis(),sample_at.duration_since(captured).as_millis(),reported.duration_since(touch).as_millis(),done.duration_since(reported).as_millis(),self.c.early);
                 if verify {
                     return emit(if rest { "power 2" } else { "power 0" });
                 }
@@ -1075,11 +1100,11 @@ mod tests {
         result.and(cleanup)
     }
 
-    const WORKER: &str = "#!/bin/sh\necho 'UFW1 standby'\nread c; [ \"$c\" = activate ] || exit 2\necho 'UFW1 prepared'\nread c; [ \"$c\" = capture ] || exit 2\necho 'UFW1 captured'\necho 'UFW1 sample 0 100 123 0'\nread c; [ \"$c\" = finish ] || exit 2\necho 'UFW1 cleaned'\necho 'UFF1 result 0 123'\n";
+    const WORKER: &str = "#!/bin/sh\necho 'UFW1 standby'\nread c; [ \"$c\" = activate ] || exit 2\necho 'UFW1 prepared'\nread c; [ \"$c\" = capture ] || exit 2\necho 'UFW1 captured'\necho 'UFW1 sample 0 100 123 0'\nread c; [ \"$c\" = rest ] || exit 2\necho 'UFW1 resting'\nsleep 3\n";
     const HOLD: &str = "#!/bin/sh\necho 'DFP1 waiting'\necho 'DFP1 down 1'\nread c; [ \"$c\" = present ] || exit 2\necho 'DFP1 ready 1'\nread c; [ \"$c\" = finish ] || exit 2\necho 'DFP1 stopped 1 0'\n";
 
     #[test]
-    fn bridge_runs_both_children_and_requires_cleanup() {
+    fn bridge_runs_both_children_and_a_match_leaves_the_worker_resting() {
         verify_with("hold", WORKER, HOLD).unwrap();
         // A worker that never says it captured still finishes at the sample.
         verify_with("plain", &WORKER.replace("echo 'UFW1 captured'\n", ""), HOLD).unwrap();
@@ -1089,12 +1114,17 @@ mod tests {
     fn a_lift_after_the_capture_is_clean_and_before_it_fails() {
         let lift = "#!/bin/sh\necho 'DFP1 waiting'\necho 'DFP1 down 1'\nread c; [ \"$c\" = present ] || exit 2\necho 'DFP1 ready 1'\nread c; [ \"$c\" = finish ] || exit 2\necho 'DFP1 lost 1'\nexit 2\n";
         verify_with("lift", WORKER, lift).unwrap();
+        // A lift before the image is complete goes on with the attempt,
+        // as stock does: the sensor has scanned it.
         let early = "#!/bin/sh\necho 'DFP1 waiting'\necho 'DFP1 down 1'\nread c; [ \"$c\" = present ] || exit 2\necho 'DFP1 ready 1'\necho 'DFP1 lost 1'\nexit 2\n";
         let slow = WORKER.replace(
             "read c; [ \"$c\" = capture ] || exit 2\n",
             "read c; [ \"$c\" = capture ] || exit 2\nsleep 0.3\n",
         );
-        assert!(verify_with("early", &slow, early).is_err());
+        verify_with("early", &slow, early).unwrap();
+        // Lifted while it is still presenting, before it says ready.
+        let quick = "#!/bin/sh\necho 'DFP1 waiting'\necho 'DFP1 down 1'\nread c; [ \"$c\" = present ] || exit 2\necho 'DFP1 lost 1'\nexit 2\n";
+        verify_with("quick", &slow, quick).unwrap();
     }
 
     #[test]
@@ -1104,10 +1134,11 @@ mod tests {
         let start = Instant::now();
         verify_with("rest", rest, HOLD).unwrap();
         assert!(start.elapsed() < Duration::from_secs(2));
-        // A finger lifted before the image fails the attempt, and rests too.
+        // A finger lifted before the image is complete and without a match
+        // is a short touch: the attempt ends cleanly and the worker rests.
         let early = "#!/bin/sh\necho 'DFP1 waiting'\necho 'DFP1 down 1'\nread c; [ \"$c\" = present ] || exit 2\necho 'DFP1 ready 1'\necho 'DFP1 lost 1'\nexit 2\n";
-        let lifted = "#!/bin/sh\necho 'UFW1 standby'\nread c; [ \"$c\" = activate ] || exit 2\necho 'UFW1 prepared'\nsleep 0.3\nread c; [ \"$c\" = capture ] && read c; [ \"$c\" = rest ] || exit 2\ntouch @/rested\necho 'UFW1 resting'\nsleep 3\n";
-        assert!(verify_at("lifted", lifted, early, None).is_err());
+        let lifted = "#!/bin/sh\necho 'UFW1 standby'\nread c; [ \"$c\" = activate ] || exit 2\necho 'UFW1 prepared'\nsleep 0.3\nread c; [ \"$c\" = capture ] || exit 2\necho 'UFW1 captured'\necho 'UFW1 sample 1 100 0 0'\nread c; [ \"$c\" = rest ] || exit 2\ntouch @/rested\necho 'UFW1 resting'\nsleep 3\n";
+        verify_at("lifted", lifted, early, None).unwrap();
         assert!(scratch("lifted").join("rested").exists());
         std::fs::remove_dir_all(scratch("lifted")).unwrap();
     }
@@ -1131,9 +1162,10 @@ mod tests {
             assert_eq!(lines.next().unwrap().unwrap(), "capture");
             say("UFW1 captured");
             say("UFW1 sample 0 100 123 0");
-            assert_eq!(lines.next().unwrap().unwrap(), "finish");
-            say("UFW1 cleaned");
-            say("UFF1 result 0 123");
+            assert_eq!(lines.next().unwrap().unwrap(), "rest");
+            say("UFW1 resting");
+            // A resting worker keeps its stream until the next bridge.
+            std::thread::sleep(Duration::from_millis(500));
         });
         // The worker on disk would fail: only the warm one can succeed.
         verify_at("adopt", "#!/bin/sh\nexit 2\n", HOLD, Some(&path)).unwrap();

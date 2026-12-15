@@ -207,10 +207,10 @@ int main(void)
     f=(struct fake){.count=1,.ids={11},.controls={"rest"}};w=worker(&f,records);
     assert(goodix_worker_operate(&w,"verify",0)==-ECANCELED && w.resting && f.cancel==1 && !f.capture);
     f=(struct fake){.count=1,.ids={11},.controls={"capture","rest"}};w=worker(&f,records);
-    assert(goodix_worker_operate(&w,"verify",0)==-ECANCELED && !w.resting && !w.identifier);
+    assert(goodix_worker_operate(&w,"verify",0)==-ECANCELED && w.resting && f.postmatch && f.cancel==1 && w.sleeping && !w.identifier);
     f=(struct fake){.count=1,.ids={11},.controls={"capture","rest"}};w=worker(&f,records);
     assert(goodix_worker_operate(&w,"enroll",0)==-ECANCELED && !w.resting && !f.save);
-    puts("PASS: the post-match step follows the sample; only a verification without a match rests");
+    puts("PASS: the post-match step follows the sample; every verification may rest, enrollment never");
     f=(struct fake){.count=1,.ids={11},.continuation=true,.controls={"capture"}};w=worker(&f,records);
     assert(goodix_worker_operate(&w,"verify",0)==-ETIMEDOUT && f.capture==11 && f.cancel==1 && !w.identifier);
     f=(struct fake){.count=1,.ids={11},.fail_target=1000,.fail_command=8,.failure=-EIO,.controls={"capture","finish"}};w=worker(&f,records);

@@ -228,8 +228,8 @@ int goodix_worker_irq(struct goodix_worker *w)
     return ret ? ret : parked;
 }
 
-/* A verification that will be tried again may end at any command with
- * "rest": its session closes, but the sensor stays up for the next one. */
+/* A verification may end at any command with "rest": its session closes,
+ * but the sensor stays up for the next one. */
 static int control(struct goodix_worker *w, const char *expected, bool restable)
 {
     char input[16];
@@ -374,7 +374,7 @@ int goodix_worker_operate(struct goodix_worker *w, const char *operation, uint32
         if (verify && !code) ret = send_packet(w, finish, sizeof(finish));
         clear(finish, sizeof(finish));
         if (ret) break;
-        ret = control(w, "finish", verify && code);
+        ret = control(w, "finish", verify);
         if (ret) break; /* No save/result on cancellation or incomplete contact. */
         if (!enroll) { w->code = code; w->identifier = id; break; }
         if (!code && !remaining) {
