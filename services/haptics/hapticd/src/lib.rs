@@ -11,6 +11,38 @@ pub const INTERFACE: &str = "org.hapticd.Haptics1";
 pub const MAX_DURATION_MS: u32 = 30_000;
 pub const MAX_STEPS: usize = 64;
 
+/// What a vibration is for: Android's `VibrationAttributes` usage values,
+/// which decide whether it may interrupt the one playing.
+pub mod usage {
+    pub const UNKNOWN: u32 = 0;
+    pub const ALARM: u32 = 17;
+    pub const RINGTONE: u32 = 33;
+    pub const NOTIFICATION: u32 = 49;
+    pub const COMMUNICATION_REQUEST: u32 = 65;
+    pub const TOUCH: u32 = 18;
+    pub const PHYSICAL_EMULATION: u32 = 34;
+    pub const HARDWARE_FEEDBACK: u32 = 50;
+    pub const ACCESSIBILITY: u32 = 66;
+    pub const MEDIA: u32 = 19;
+
+    /// The usage `name` names, as `hapticctl --usage` takes it.
+    pub fn from_name(name: &str) -> Option<u32> {
+        Some(match name {
+            "unknown" => UNKNOWN,
+            "alarm" => ALARM,
+            "ringtone" => RINGTONE,
+            "notification" => NOTIFICATION,
+            "communication-request" => COMMUNICATION_REQUEST,
+            "touch" => TOUCH,
+            "physical-emulation" => PHYSICAL_EMULATION,
+            "hardware-feedback" => HARDWARE_FEEDBACK,
+            "accessibility" => ACCESSIBILITY,
+            "media" => MEDIA,
+            _ => return None,
+        })
+    }
+}
+
 /// Milliseconds and relative amplitude. Zero amplitude is a pause.
 pub type Step = (u32, f64);
 

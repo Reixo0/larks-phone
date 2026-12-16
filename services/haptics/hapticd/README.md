@@ -64,12 +64,20 @@ System bus name `org.hapticd`, object `/org/hapticd/Haptics`, interface
 | `ListDevices` | none → `(id, name, backend, supports_intensity)[]` |
 | `Vibrate` | device ID, duration `u32` ms, intensity `f64` → effect `u64` |
 | `PlayPattern` | device ID, `(duration_ms, intensity)[]` → effect `u64` |
+| `PlayPatternWithUsage` | device ID, `(duration_ms, intensity)[]`, usage `u32` → effect `u64` |
 | `Cancel` | effect ID → nothing |
 | `Rescan` | none → nothing; administrator only |
 
 Empty device ID selects the configured default, or the sole available device.
 Intensity is `0.0..=1.0`; zero is a pause. Requests allow 1–64 steps and at most
-30 seconds total. A new request replaces the previous effect on that actuator.
+30 seconds total. A new request replaces the previous effect on that actuator,
+unless it is less important, as Android's vibrator service decides
+(`shouldIgnoreForOngoing`): the usage is Android's `VibrationAttributes` value,
+ranked ringtone (33) > alarm (17) > notification (49) > communication request
+(65) and accessibility (66) > hardware feedback (50) and physical emulation
+(34) > touch (18), media (19) and the rest. A less important request is
+ignored; its effect ID cancels nothing. `PlayPattern` has no usage: a pattern
+of 200 ms or more counts as a notification, a shorter one as touch.
 The reply acknowledges starting playback; it does not wait for completion.
 Only the submitting connection can cancel its effect. Disconnecting cancels all
 its remaining effects. A stalled client cannot leave an indefinite vibration.
@@ -79,6 +87,7 @@ Properties: `DefaultDevice` and `MaxDurationMs`.
 hapticctl list
 hapticctl vibrate 15 0.3
 hapticctl pattern 35:0.7,60:0,35:0.7
+hapticctl pattern 350:1,250:0,350:1 --usage notification
 ```
 
 Keep a persistent D-Bus connection in applications. The CLI waits for playback
