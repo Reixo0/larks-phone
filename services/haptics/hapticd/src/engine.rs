@@ -59,6 +59,25 @@ struct Effect {
     index: usize,
     deadline: Instant,
 }
+/// Touch feedback: a click, a tick or a drag texture, 60 ms at most (the
+/// NX809J's driver plays anything shorter as one of its stock clicks).
+const FEEDBACK_MAX_MS: u32 = 60;
+/// An alert: a notification, call or alarm pattern, such as Android's
+/// default notification pattern (250 on, 250 off, 250 on).
+const ALERT_MIN_MS: u32 = 200;
+
+fn total_ms(steps: &[Step]) -> u32 {
+    steps.iter().map(|step| step.0).sum()
+}
+
+fn is_feedback(steps: &[Step]) -> bool {
+    total_ms(steps) <= FEEDBACK_MAX_MS
+}
+
+fn is_alert(steps: &[Step]) -> bool {
+    total_ms(steps) >= ALERT_MIN_MS
+}
+
 pub struct Engine {
     devices: BTreeMap<String, Device>,
     effects: BTreeMap<String, Effect>,
@@ -98,8 +117,21 @@ impl Engine {
             .ok_or("haptic device is unavailable")?;
         let id = self.next_id;
         self.next_id = self.next_id.checked_add(1).ok_or("effect IDs exhausted")?;
-        // A new effect replaces the previous effect on this actuator. Never
-        // queue stale keyboard taps behind an alarm or another application's tap.
+        // Touch feedback doesn't cut an alert short: Android's vibrator
+        // service ignores a vibration while one of higher importance plays
+        // (IGNORED_FOR_HIGHER_IMPORTANCE), so a key tap or a scroll tick
+        // leaves a notification's or a call's buzz playing. The tap is
+        // dropped, not queued; its ID cancels nothing.
+        if is_feedback(&steps)
+            && self
+                .effects
+                .get(&selected)
+                .is_some_and(|effect| is_alert(&effect.steps))
+        {
+            return Ok(id);
+        }
+        // Otherwise a new effect replaces the previous effect on this actuator.
+        // Never queue stale keyboard taps behind an alarm or another application's tap.
         self.effects.remove(&selected);
         if let Err(error) = device.backend.play(steps[0].0, steps[0].1) {
             let _ = device.backend.stop();
@@ -355,6 +387,32 @@ mod tests {
         engine.disconnect(":1.2");
         assert!(engine.effects.is_empty());
         assert_eq!(log.lock().unwrap().last(), Some(&(0, 0.0)));
+    }
+    #[test]
+    fn touch_feedback_leaves_an_alert_playing() {
+        let (mut engine, log) = fixture();
+        let now = Instant::now();
+        let alert = vec![(250, 1.0), (250, 0.0), (250, 1.0)];
+        engine
+            .play(":1.1".into(), "".into(), alert.clone(), now)
+            .unwrap();
+        let tap = engine
+            .play(":1.2".into(), "".into(), vec![(20, 1.0)], now)
+            .unwrap();
+        assert!(engine.cancel(":1.2", tap).is_ok());
+        assert_eq!(engine.effects["builtin"].steps, alert);
+        assert_eq!(*log.lock().unwrap(), vec![(250, 1.0)]);
+        // Another alert still replaces it.
+        engine
+            .play(":1.2".into(), "".into(), vec![(500, 1.0)], now)
+            .unwrap();
+        assert_eq!(engine.effects["builtin"].steps, vec![(500, 1.0)]);
+        engine.tick(now + Duration::from_secs(1));
+        // Once it has finished, taps play again.
+        engine
+            .play(":1.2".into(), "".into(), vec![(20, 1.0)], now)
+            .unwrap();
+        assert_eq!(log.lock().unwrap().last(), Some(&(20, 1.0)));
     }
     #[test]
     fn invalid_request_does_not_cancel_existing_effect() {
