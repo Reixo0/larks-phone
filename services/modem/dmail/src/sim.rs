@@ -20,6 +20,12 @@ const PIN1: u8 = 1;
 /// EF_SPN, under the USIM's ADF: MF 3F00, ADF 7FFF (TS 31.102 4.2.12).
 const EF_SPN: u16 = 0x6f46;
 const ADF_USIM_PATH: [u8; 4] = [0x00, 0x3f, 0xff, 0x7f];
+/// EF_ICCID, directly under the MF (TS 31.102 4.1.1 via TS 102 221 13.2):
+/// readable without the PIN.
+const EF_ICCID: u16 = 0x2fe2;
+const MF_PATH: [u8; 2] = [0x00, 0x3f];
+/// The card session on slot 1; slot n is this plus n - 1.
+const SESSION_CARD_SLOT_1: u8 = 6;
 /// The QMI error for a request that changes nothing, such as activating an
 /// active session.
 const NO_EFFECT: u16 = 0x1a;
@@ -214,6 +220,26 @@ pub async fn service_provider_name(uim: &Client) -> Result<Option<String>, Error
         Some([a, b, rest @ ..]) => rest
             .get(..u16::from_le_bytes([*a, *b]) as usize)
             .and_then(parse_spn),
+        _ => None,
+    })
+}
+
+/// The raw ICCID of the card in `slot` (1-based), read through its card
+/// session, so it works while the SIM is locked.
+pub async fn iccid(uim: &Client, slot: u8) -> Result<Option<Vec<u8>>, Error> {
+    let mut file = EF_ICCID.to_le_bytes().to_vec();
+    file.push(MF_PATH.len() as u8);
+    file.extend_from_slice(&MF_PATH);
+    let msg = Message::request(READ_TRANSPARENT)
+        .with(0x01, [SESSION_CARD_SLOT_1 + slot.saturating_sub(1), 0])
+        .with(0x02, file)
+        .with(0x03, [0, 0, 0, 0]);
+    let reply = uim.call(msg, TIMEOUT).await?;
+    Ok(match reply.tlv(0x11) {
+        Some([a, b, rest @ ..]) => rest
+            .get(..u16::from_le_bytes([*a, *b]) as usize)
+            .filter(|id| !id.is_empty())
+            .map(<[u8]>::to_vec),
         _ => None,
     })
 }

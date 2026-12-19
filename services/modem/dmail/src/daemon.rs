@@ -2,6 +2,7 @@
 //! the data session and handles SMS. It runs on one thread; the D-Bus
 //! interfaces reach it through `Command`s. See DESIGN.md, Boot.
 
+use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::pin::pin;
@@ -21,6 +22,7 @@ use crate::bus::{self, Bus, Command, Error, ModemProps, Reply, now};
 use crate::config::{self, Device, Settings};
 use crate::ims::{self, Registration};
 use crate::netlink::{self, Netlink, RouteWatch};
+use crate::pin_cache::{self, CachedPin};
 use crate::qmi::{self, Client, Message, service};
 use crate::qrtr::{Addr, Event as QrtrEvent, Lookup, Service};
 use crate::sim::{self, Pin};
@@ -81,6 +83,8 @@ pub struct Daemon<'a> {
     pub commands: Receiver<Command>,
     pub signals: Signals,
     pub settings: Settings,
+    /// The PIN the user entered this boot, for a restarted modem's SIM.
+    pub pin_cache: RefCell<Option<CachedPin>>,
 }
 
 enum Event {
@@ -385,6 +389,9 @@ impl Daemon<'_> {
         // indication.
         if let Err(e) = life.open_sim(self, &mut props).await {
             log(e);
+        }
+        if life.sim == Sim::Locked {
+            life.replay_pin(self, &mut props).await;
         }
         if life.sim == Sim::Ready {
             life.read_number(&mut props).await;
@@ -949,6 +956,10 @@ impl Life {
             }
         };
         self.sim = now;
+        if now == Sim::Locked && was != Sim::Locked {
+            self.replay_pin(d, props).await;
+        }
+        let now = self.sim;
         if now == was {
             d.publish_modem(props);
             return;
@@ -1503,10 +1514,12 @@ impl Life {
     async fn on_command(&mut self, d: &mut Daemon<'_>, props: &mut ModemProps, command: Command) {
         match command {
             Command::UnlockPin(pin, reply) => {
+                let entered = CachedPin::new(pin.as_bytes(), Vec::new(), d.settings.sim_slot);
                 let result = self.unlock(props, pin).await;
                 let unlocked = result.is_ok();
                 let _ = reply.try_send(result);
                 if unlocked {
+                    self.remember_pin(d, entered).await;
                     self.sim_ready(d, props).await;
                 } else {
                     d.publish_modem(props);
@@ -1556,6 +1569,9 @@ impl Life {
             }
             Command::SetSimSlot(slot, reply) => {
                 let changed = slot != d.settings.sim_slot;
+                if changed && d.pin_cache.borrow_mut().take().is_some() {
+                    log("SIM slot changed: forgot the PIN");
+                }
                 d.set_sim_slot(slot);
                 props.sim_slot = slot;
                 let _ = reply.try_send(Ok(()));
@@ -1708,6 +1724,81 @@ impl Life {
         } else {
             self.refresh_network(d, props).await;
             self.connect(d).await;
+        }
+    }
+
+    /// Keeps the PIN the user just unlocked the SIM with, for this boot, with
+    /// the card it belongs to. Without the card's ICCID it keeps nothing.
+    async fn remember_pin(&mut self, d: &Daemon<'_>, entered: CachedPin) {
+        let slot = d.settings.sim_slot;
+        match sim::iccid(&self.m.uim, slot).await {
+            Ok(Some(iccid)) => {
+                pin_cache::protect_process();
+                *d.pin_cache.borrow_mut() = Some(CachedPin::new(entered.pin(), iccid, slot));
+                log("kept the PIN in memory for a modem restart");
+            }
+            Ok(None) => log("no ICCID on the card: the PIN is not kept"),
+            Err(e) => log(format!("reading the ICCID: {e}; the PIN is not kept")),
+        }
+    }
+
+    /// A restarted modem's SIM asks for its PIN again: enters the one the
+    /// user gave this boot, once, when pin_cache's guards allow it. Any
+    /// failure forgets it, and the user is asked as usual.
+    async fn replay_pin(&mut self, d: &Daemon<'_>, props: &mut ModemProps) {
+        if d.pin_cache.borrow().is_none() {
+            return;
+        }
+        let slot = d.settings.sim_slot;
+        let usim = match self.usim(slot).await {
+            Ok(usim) => usim,
+            Err(e) => return log(format!("SIM before the kept PIN: {e}")),
+        };
+        let iccid = sim::iccid(&self.m.uim, slot).await.ok().flatten();
+        let (required, tries) = usim
+            .as_ref()
+            .map_or((false, 0), |u| (u.pin1 == Pin::Required, u.pin1_retries));
+        let allowed = d
+            .pin_cache
+            .borrow()
+            .as_ref()
+            .map(|c| c.may_replay(slot, iccid.as_deref(), required, tries));
+        match allowed {
+            None => return,
+            Some(Err(why)) => {
+                d.pin_cache.borrow_mut().take();
+                return log(format!("not using the kept PIN ({why}): forgot it"));
+            }
+            Some(Ok(())) => {}
+        }
+        // A wiping copy, so no borrow is held across the request.
+        let Some(kept) = d
+            .pin_cache
+            .borrow()
+            .as_ref()
+            .map(|c| CachedPin::new(c.pin(), Vec::new(), slot))
+        else {
+            return;
+        };
+        let verified = sim::verify_pin1(&self.m.uim, kept.pin()).await;
+        drop(kept);
+        match verified {
+            Ok((Ok(()), _)) => {
+                self.sim = Sim::Ready;
+                props.pin_retries = pin_cache::FULL_TRIES.into();
+                log("the SIM is unlocked again with the kept PIN");
+            }
+            Ok((Err(e), retries)) => {
+                if let Some((left, _)) = retries {
+                    props.pin_retries = left.into();
+                }
+                d.pin_cache.borrow_mut().take();
+                log(format!("the kept PIN was refused ({e}): forgot it"));
+            }
+            Err(e) => {
+                d.pin_cache.borrow_mut().take();
+                log(format!("entering the kept PIN: {e}; forgot it"));
+            }
         }
     }
 

@@ -11,6 +11,7 @@ pub mod login1;
 pub mod modem;
 pub mod netlink;
 pub mod network;
+pub mod pin_cache;
 pub mod qmi;
 pub mod qrtr;
 pub mod resolved;

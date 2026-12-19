@@ -56,6 +56,7 @@ fn run() -> Result<(), String> {
             commands,
             signals,
             settings,
+            pin_cache: Default::default(),
         }
         .run()
         .await
