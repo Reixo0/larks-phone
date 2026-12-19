@@ -125,6 +125,31 @@ async fn active_local_user(connection: &Connection, uid: u32) -> zbus::Result<bo
     Ok(false)
 }
 
+impl Service {
+    async fn play(
+        &self,
+        device: String,
+        steps: Vec<Step>,
+        usage: u32,
+        header: Header<'_>,
+        connection: &Connection,
+    ) -> fdo::Result<u64> {
+        validate_pattern(&steps).map_err(fdo::Error::InvalidArgs)?;
+        let (owner, alive) = self.authorize(connection, &header, false).await?;
+        self.worker
+            .request(|reply| Command::Play {
+                owner,
+                alive,
+                device,
+                steps,
+                usage,
+                reply,
+            })
+            .await
+            .map_err(fdo::Error::Failed)
+    }
+}
+
 #[zbus::interface(name = "org.hapticd.Haptics1")]
 impl Service {
     async fn list_devices(&self) -> fdo::Result<Vec<DeviceInfo>> {
@@ -153,18 +178,22 @@ impl Service {
         #[zbus(header)] header: Header<'_>,
         #[zbus(connection)] connection: &Connection,
     ) -> fdo::Result<u64> {
-        validate_pattern(&steps).map_err(fdo::Error::InvalidArgs)?;
-        let (owner, alive) = self.authorize(connection, &header, false).await?;
-        self.worker
-            .request(|reply| Command::Play {
-                owner,
-                alive,
-                device,
-                steps,
-                reply,
-            })
+        self.play(device, steps, crate::usage::UNKNOWN, header, connection)
             .await
-            .map_err(fdo::Error::Failed)
+    }
+
+    /// `PlayPattern` with what the vibration is for, as Android's
+    /// `VibrationAttributes` usage: a less important one than the effect
+    /// playing is ignored.
+    async fn play_pattern_with_usage(
+        &self,
+        device: String,
+        steps: Vec<Step>,
+        usage: u32,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+    ) -> fdo::Result<u64> {
+        self.play(device, steps, usage, header, connection).await
     }
 
     async fn cancel(

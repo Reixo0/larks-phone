@@ -7,9 +7,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     if session {
         args.remove(0);
     }
+    let mut usage = None;
+    if let Some(at) = args.iter().position(|arg| arg == "--usage") {
+        let name = args.get(at + 1).ok_or("--usage needs a value")?;
+        usage = Some(hapticd::usage::from_name(name).ok_or("unknown usage")?);
+        args.drain(at..at + 2);
+    }
     if args.is_empty() || args[0] == "--help" {
         println!(
-            "hapticctl [--session] list\nhapticctl [--session] vibrate MS INTENSITY [DEVICE]\nhapticctl [--session] pattern MS:INTENSITY,... [DEVICE]\nhapticctl [--session] rescan\nKeeps its D-Bus connection alive until the effect finishes."
+            "hapticctl [--session] list\nhapticctl [--session] vibrate MS INTENSITY [DEVICE]\nhapticctl [--session] pattern MS:INTENSITY,... [DEVICE] [--usage USAGE]\nhapticctl [--session] rescan\nUSAGE: alarm, ringtone, notification, communication-request, touch,\nphysical-emulation, hardware-feedback, accessibility, media or unknown.\nKeeps its D-Bus connection alive until the effect finishes."
         );
         return Ok(());
     }
@@ -58,10 +64,11 @@ fn main() -> Result<(), Box<dyn Error>> {
                 .collect::<Result<_, _>>()?;
             hapticd::validate_pattern(&steps)?;
             let duration: u64 = steps.iter().map(|s| u64::from(s.0)).sum();
-            let id: u64 = proxy.call(
-                "PlayPattern",
-                &(args.get(2).map(String::as_str).unwrap_or(""), steps),
-            )?;
+            let device = args.get(2).map(String::as_str).unwrap_or("");
+            let id: u64 = match usage {
+                Some(usage) => proxy.call("PlayPatternWithUsage", &(device, steps, usage))?,
+                None => proxy.call("PlayPattern", &(device, steps))?,
+            };
             println!("effect {id}");
             std::thread::sleep(Duration::from_millis(duration + 20));
         }

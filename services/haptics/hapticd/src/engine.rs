@@ -21,6 +21,7 @@ pub enum Command {
         alive: Arc<AtomicBool>,
         device: String,
         steps: Vec<Step>,
+        usage: u32,
         reply: Reply<u64>,
     },
     Cancel {
@@ -56,9 +57,36 @@ struct Effect {
     id: u64,
     owner: String,
     steps: Vec<Step>,
+    importance: u8,
     index: usize,
     deadline: Instant,
 }
+/// A vibration with no usage that lasts this long is taken for an alert.
+/// Android's vibrator HAL, which the LarksDroid container plays through,
+/// hears no usage; its notification, call and alarm patterns all last
+/// longer than this, its clicks and ticks far less.
+const ALERT_MIN_MS: u32 = 200;
+
+/// VibratorManagerService.getVibrationImportance: what may interrupt what.
+fn importance(usage: u32, steps: &[Step]) -> u8 {
+    use crate::usage::*;
+    let usage = match usage {
+        // Android takes an unknown, non-repeating vibration for touch;
+        // here only a short one is, as above.
+        UNKNOWN if steps.iter().map(|step| step.0).sum::<u32>() >= ALERT_MIN_MS => NOTIFICATION,
+        UNKNOWN => TOUCH,
+        usage => usage,
+    };
+    match usage {
+        RINGTONE => 5,
+        ALARM => 4,
+        NOTIFICATION => 3,
+        COMMUNICATION_REQUEST | ACCESSIBILITY => 2,
+        HARDWARE_FEEDBACK | PHYSICAL_EMULATION => 1,
+        _ => 0,
+    }
+}
+
 pub struct Engine {
     devices: BTreeMap<String, Device>,
     effects: BTreeMap<String, Effect>,
@@ -80,6 +108,7 @@ impl Engine {
         owner: String,
         device: String,
         steps: Vec<Step>,
+        usage: u32,
         now: Instant,
     ) -> Result<u64, String> {
         validate_pattern(&steps)?;
@@ -98,8 +127,22 @@ impl Engine {
             .ok_or("haptic device is unavailable")?;
         let id = self.next_id;
         self.next_id = self.next_id.checked_add(1).ok_or("effect IDs exhausted")?;
-        // A new effect replaces the previous effect on this actuator. Never
-        // queue stale keyboard taps behind an alarm or another application's tap.
+        // VibratorManagerService.shouldIgnoreForOngoing: a vibration of
+        // lower importance than the one playing is ignored, so a key tap
+        // leaves a notification's buzz playing and a notification leaves a
+        // ringtone's. Equal or higher importance replaces it (hapticd has no
+        // repeating effects). The ignored one is dropped, not queued; its ID
+        // cancels nothing.
+        let importance = importance(usage, &steps);
+        if self
+            .effects
+            .get(&selected)
+            .is_some_and(|effect| effect.importance > importance)
+        {
+            return Ok(id);
+        }
+        // Otherwise the new effect replaces the previous one on this actuator.
+        // Never queue stale keyboard taps behind an alarm or another application's tap.
         self.effects.remove(&selected);
         if let Err(error) = device.backend.play(steps[0].0, steps[0].1) {
             let _ = device.backend.stop();
@@ -110,6 +153,7 @@ impl Engine {
             Effect {
                 id,
                 owner,
+                importance,
                 deadline: now + Duration::from_millis(steps[0].0.into()),
                 steps,
                 index: 0,
@@ -242,11 +286,12 @@ pub fn spawn(config: Config) -> Result<(Handle, thread::JoinHandle<()>), String>
                         alive,
                         device,
                         steps,
+                        usage,
                         reply,
                     } => {
                         ensure_discovered(&mut engine, false);
                         let result = if alive.load(Ordering::Acquire) {
-                            engine.play(owner, device, steps, Instant::now())
+                            engine.play(owner, device, steps, usage, Instant::now())
                         } else {
                             Err("caller disconnected before playback".into())
                         };
@@ -326,6 +371,7 @@ mod tests {
                 ":1.1".into(),
                 "".into(),
                 vec![(10, 0.5), (20, 0.0), (10, 1.0)],
+                0,
                 now,
             )
             .unwrap();
@@ -343,11 +389,11 @@ mod tests {
         let (mut engine, log) = fixture();
         let now = Instant::now();
         let first = engine
-            .play(":1.1".into(), "".into(), vec![(100, 0.5)], now)
+            .play(":1.1".into(), "".into(), vec![(100, 0.5)], 0, now)
             .unwrap();
         assert!(engine.cancel(":1.2", first).is_err());
         let second = engine
-            .play(":1.2".into(), "".into(), vec![(20, 1.0)], now)
+            .play(":1.2".into(), "".into(), vec![(20, 1.0)], 0, now)
             .unwrap();
         assert_ne!(first, second);
         engine.disconnect(":1.1");
@@ -357,19 +403,76 @@ mod tests {
         assert_eq!(log.lock().unwrap().last(), Some(&(0, 0.0)));
     }
     #[test]
+    fn touch_feedback_leaves_an_alert_playing() {
+        let (mut engine, log) = fixture();
+        let now = Instant::now();
+        let alert = vec![(250, 1.0), (250, 0.0), (250, 1.0)];
+        engine
+            .play(":1.1".into(), "".into(), alert.clone(), 0, now)
+            .unwrap();
+        let tap = engine
+            .play(":1.2".into(), "".into(), vec![(20, 1.0)], 0, now)
+            .unwrap();
+        assert!(engine.cancel(":1.2", tap).is_ok());
+        assert_eq!(engine.effects["builtin"].steps, alert);
+        assert_eq!(*log.lock().unwrap(), vec![(250, 1.0)]);
+        // Another alert still replaces it.
+        engine
+            .play(":1.2".into(), "".into(), vec![(500, 1.0)], 0, now)
+            .unwrap();
+        assert_eq!(engine.effects["builtin"].steps, vec![(500, 1.0)]);
+        engine.tick(now + Duration::from_secs(1));
+        // Once it has finished, taps play again.
+        engine
+            .play(":1.2".into(), "".into(), vec![(20, 1.0)], 0, now)
+            .unwrap();
+        assert_eq!(log.lock().unwrap().last(), Some(&(20, 1.0)));
+    }
+    #[test]
     fn invalid_request_does_not_cancel_existing_effect() {
         let (mut engine, _) = fixture();
         let now = Instant::now();
         engine
-            .play(":1.1".into(), "".into(), vec![(100, 1.0)], now)
+            .play(":1.1".into(), "".into(), vec![(100, 1.0)], 0, now)
             .unwrap();
         assert!(
             engine
-                .play(":1.2".into(), "".into(), vec![(0, 1.0)], now)
+                .play(":1.2".into(), "".into(), vec![(0, 1.0)], 0, now)
                 .is_err()
         );
         assert_eq!(engine.effects.len(), 1);
         engine.tick(now + Duration::from_secs(1));
         assert!(engine.effects.is_empty());
+    }
+    #[test]
+    fn importance_decides_what_interrupts_what() {
+        use crate::usage::*;
+        let (mut engine, _) = fixture();
+        let now = Instant::now();
+        let play = |engine: &mut Engine, usage| {
+            engine
+                .play(":1.1".into(), "".into(), vec![(900, 1.0)], usage, now)
+                .unwrap();
+        };
+        play(&mut engine, RINGTONE);
+        // A notification can't cut a ringtone short.
+        play(&mut engine, NOTIFICATION);
+        assert_eq!(engine.effects["builtin"].importance, 5);
+        play(&mut engine, ALARM);
+        assert_eq!(engine.effects["builtin"].importance, 5);
+        // Equal importance: the new one wins.
+        play(&mut engine, RINGTONE);
+        engine.tick(now + Duration::from_secs(1));
+        play(&mut engine, TOUCH);
+        play(&mut engine, NOTIFICATION);
+        assert_eq!(engine.effects["builtin"].importance, 3);
+        // An alert without a usage counts as a notification, a click as touch.
+        engine
+            .play(":1.1".into(), "".into(), vec![(20, 1.0)], UNKNOWN, now)
+            .unwrap();
+        assert_eq!(engine.effects["builtin"].importance, 3);
+        play(&mut engine, UNKNOWN);
+        play(&mut engine, ALARM);
+        assert_eq!(engine.effects["builtin"].importance, 4);
     }
 }
